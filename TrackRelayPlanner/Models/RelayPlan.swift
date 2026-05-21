@@ -1,0 +1,79 @@
+import Foundation
+
+enum StrategyKind: String, Codable, CaseIterable, Identifiable {
+    case alternateEveryLap
+    case fixedBlocks
+    case optimized
+    case manual
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .alternateEveryLap: "Alternate every lap"
+        case .fixedBlocks: "Fixed blocks"
+        case .optimized: "Optimized"
+        case .manual: "Manual"
+        }
+    }
+}
+
+struct LapLeg: Identifiable, Codable, Equatable {
+    var id: UUID
+    var lapNumber: Int
+    var runnerID: UUID
+    var splitSeconds: Double
+    var cumulativeSeconds: Double
+
+    init(
+        id: UUID = UUID(),
+        lapNumber: Int,
+        runnerID: UUID,
+        splitSeconds: Double,
+        cumulativeSeconds: Double
+    ) {
+        self.id = id
+        self.lapNumber = lapNumber
+        self.runnerID = runnerID
+        self.splitSeconds = splitSeconds
+        self.cumulativeSeconds = cumulativeSeconds
+    }
+}
+
+struct RelayPlan: Identifiable, Codable, Equatable {
+    var id: UUID
+    var createdAt: Date
+    var runnerA: Runner
+    var runnerB: Runner
+    var startingRunnerID: UUID
+    var exchangePenaltySeconds: Double
+    var strategyKind: StrategyKind
+    var blockSizeA: Int
+    var blockSizeB: Int
+    var legs: [LapLeg]
+
+    var runners: [Runner] { [runnerA, runnerB] }
+
+    func runner(for id: UUID) -> Runner? {
+        runners.first { $0.id == id }
+    }
+
+    func otherRunner(than id: UUID) -> Runner? {
+        runners.first { $0.id != id }
+    }
+}
+
+struct RaceSimulationResult: Equatable {
+    var legs: [LapLeg]
+    var totalLaps: Int
+    var totalMeters: Int
+    var elapsedSeconds: Double
+    var secondsRemaining: Double
+    var nextLapTime: Double?
+    var nextRunnerID: UUID?
+    var canStartAnotherLap: Bool
+
+    var totalKilometers: Double {
+        Double(totalMeters) / 1000.0
+    }
+}

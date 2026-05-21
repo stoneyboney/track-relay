@@ -1,0 +1,412 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000018 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* Assets.xcassets */; };
+		7D2B8C86571247FCAF96FEFF /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7870B2DDC1174C8DAB9FE276 /* ContentView.swift */; };
+		F23224FA53284F05B7FB2D0C /* RaceDaySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4CF9FD4F4C046C09772BB49 /* RaceDaySession.swift */; };
+		2E78B9D1E3044B4DACCCF1E2 /* RaceSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115B34A77E964E5F96ED18D6 /* RaceSimulator.swift */; };
+		31B8F5133891418B914DC65D /* StrategyBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4457662BCCD40C091C181BC /* StrategyBuilder.swift */; };
+		4C75A181930C4D0594C6F26D /* RaceRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7969139AD7AE492888EA8398 /* RaceRules.swift */; };
+		51FB02D42F724488B24272A3 /* RelayPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3969A036A2814E80A9E812FF /* RelayPlan.swift */; };
+		33B266BAA9FC4AEE8FFBAB21 /* Runner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09F0A7E189E84B098B060DAC /* Runner.swift */; };
+		D475AF63CEC04AB29DFB4ECA /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ED840A8F716453F92514533 /* AppStore.swift */; };
+		9121DC30C7F9417B971FC060 /* TrackRelayPlannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02BA09646CD34D54AB5880BB /* TrackRelayPlannerApp.swift */; };
+		A08D7523767849DE801A1759 /* TimeFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = A381EFAB45D54C70BAD931CD /* TimeFormatting.swift */; };
+		5D1CB9E1984A4BC3BB207285 /* RunnerBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8A95B5BFFB94BCAAEE8832E /* RunnerBadge.swift */; };
+		3EFBBBED753A4F4A86674E8F /* TrackExchangeDiagram.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB6C3A68C9F84133B3B38C56 /* TrackExchangeDiagram.swift */; };
+		307F2C9B7D2C40C0945351C9 /* PlanReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1BFD1491CB45FD890E9A62 /* PlanReviewView.swift */; };
+		3B9AF102C47D4A569622AF86 /* RaceDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A200EA3B3A1416F8583D03C /* RaceDayView.swift */; };
+		768EF393E5E64663964B9C46 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00FE59A6DEF427CA93E6E08 /* SetupView.swift */; };
+		117A513E0D25414F8C6D9937 /* StrategyLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCBD13744F6044BF90B65157 /* StrategyLabView.swift */; };
+		4FBC87FCAD78424D88CA9F20 /* RaceSimulatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5D40217E0B344BD8714A507 /* RaceSimulatorTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000004 /* TrackRelayPlanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrackRelayPlanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000005 /* TrackRelayPlannerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TrackRelayPlannerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000017 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7870B2DDC1174C8DAB9FE276 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContentView.swift"; sourceTree = "<group>"; };
+		A4CF9FD4F4C046C09772BB49 /* RaceDaySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Engine/RaceDaySession.swift"; sourceTree = "<group>"; };
+		115B34A77E964E5F96ED18D6 /* RaceSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Engine/RaceSimulator.swift"; sourceTree = "<group>"; };
+		D4457662BCCD40C091C181BC /* StrategyBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Engine/StrategyBuilder.swift"; sourceTree = "<group>"; };
+		7969139AD7AE492888EA8398 /* RaceRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/RaceRules.swift"; sourceTree = "<group>"; };
+		3969A036A2814E80A9E812FF /* RelayPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/RelayPlan.swift"; sourceTree = "<group>"; };
+		09F0A7E189E84B098B060DAC /* Runner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Runner.swift"; sourceTree = "<group>"; };
+		1ED840A8F716453F92514533 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store/AppStore.swift"; sourceTree = "<group>"; };
+		02BA09646CD34D54AB5880BB /* TrackRelayPlannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TrackRelayPlannerApp.swift"; sourceTree = "<group>"; };
+		A381EFAB45D54C70BAD931CD /* TimeFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Utilities/TimeFormatting.swift"; sourceTree = "<group>"; };
+		E8A95B5BFFB94BCAAEE8832E /* RunnerBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/RunnerBadge.swift"; sourceTree = "<group>"; };
+		EB6C3A68C9F84133B3B38C56 /* TrackExchangeDiagram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/TrackExchangeDiagram.swift"; sourceTree = "<group>"; };
+		7C1BFD1491CB45FD890E9A62 /* PlanReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/PlanReviewView.swift"; sourceTree = "<group>"; };
+		5A200EA3B3A1416F8583D03C /* RaceDayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/RaceDayView.swift"; sourceTree = "<group>"; };
+		B00FE59A6DEF427CA93E6E08 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/SetupView.swift"; sourceTree = "<group>"; };
+		DCBD13744F6044BF90B65157 /* StrategyLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/StrategyLabView.swift"; sourceTree = "<group>"; };
+		B5D40217E0B344BD8714A507 /* RaceSimulatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RaceSimulatorTests.swift"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1000000000000000000000B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000000C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000006 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000007 /* TrackRelayPlanner */,
+				A10000000000000000000008 /* TrackRelayPlannerTests */,
+				A10000000000000000000019 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000019 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000004 /* TrackRelayPlanner.app */,
+				A10000000000000000000005 /* TrackRelayPlannerTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* TrackRelayPlanner */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000017 /* Assets.xcassets */,
+				7870B2DDC1174C8DAB9FE276 /* ContentView.swift */,
+				A4CF9FD4F4C046C09772BB49 /* RaceDaySession.swift */,
+				115B34A77E964E5F96ED18D6 /* RaceSimulator.swift */,
+				D4457662BCCD40C091C181BC /* StrategyBuilder.swift */,
+				7969139AD7AE492888EA8398 /* RaceRules.swift */,
+				3969A036A2814E80A9E812FF /* RelayPlan.swift */,
+				09F0A7E189E84B098B060DAC /* Runner.swift */,
+				1ED840A8F716453F92514533 /* AppStore.swift */,
+				02BA09646CD34D54AB5880BB /* TrackRelayPlannerApp.swift */,
+				A381EFAB45D54C70BAD931CD /* TimeFormatting.swift */,
+				E8A95B5BFFB94BCAAEE8832E /* RunnerBadge.swift */,
+				EB6C3A68C9F84133B3B38C56 /* TrackExchangeDiagram.swift */,
+				7C1BFD1491CB45FD890E9A62 /* PlanReviewView.swift */,
+				5A200EA3B3A1416F8583D03C /* RaceDayView.swift */,
+				B00FE59A6DEF427CA93E6E08 /* SetupView.swift */,
+				DCBD13744F6044BF90B65157 /* StrategyLabView.swift */,
+			);
+			path = TrackRelayPlanner;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000008 /* TrackRelayPlannerTests */ = {
+			isa = PBXGroup;
+			children = (
+				B5D40217E0B344BD8714A507 /* RaceSimulatorTests.swift */,
+			);
+			path = TrackRelayPlannerTests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000002 /* TrackRelayPlanner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000000F /* Build configuration list for PBXNativeTarget "TrackRelayPlanner" */;
+			buildPhases = (
+				A10000000000000000000009 /* Sources */,
+				A1000000000000000000000B /* Frameworks */,
+				A1000000000000000000000D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TrackRelayPlanner;
+			productName = TrackRelayPlanner;
+			productReference = A10000000000000000000004 /* TrackRelayPlanner.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A10000000000000000000003 /* TrackRelayPlannerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000010 /* Build configuration list for PBXNativeTarget "TrackRelayPlannerTests" */;
+			buildPhases = (
+				A1000000000000000000000A /* Sources */,
+				A1000000000000000000000C /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1000000000000000000001A /* PBXTargetDependency */,
+			);
+			name = TrackRelayPlannerTests;
+			productName = TrackRelayPlannerTests;
+			productReference = A10000000000000000000005 /* TrackRelayPlannerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					A10000000000000000000002 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					A10000000000000000000003 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = A10000000000000000000002;
+					};
+				};
+			};
+			buildConfigurationList = A1000000000000000000000E /* Build configuration list for PBXProject "TrackRelayPlanner" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000006;
+			productRefGroup = A10000000000000000000019 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000002 /* TrackRelayPlanner */,
+				A10000000000000000000003 /* TrackRelayPlannerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1000000000000000000000D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000018 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D2B8C86571247FCAF96FEFF /* ContentView.swift in Sources */,
+				F23224FA53284F05B7FB2D0C /* RaceDaySession.swift in Sources */,
+				2E78B9D1E3044B4DACCCF1E2 /* RaceSimulator.swift in Sources */,
+				31B8F5133891418B914DC65D /* StrategyBuilder.swift in Sources */,
+				4C75A181930C4D0594C6F26D /* RaceRules.swift in Sources */,
+				51FB02D42F724488B24272A3 /* RelayPlan.swift in Sources */,
+				33B266BAA9FC4AEE8FFBAB21 /* Runner.swift in Sources */,
+				D475AF63CEC04AB29DFB4ECA /* AppStore.swift in Sources */,
+				9121DC30C7F9417B971FC060 /* TrackRelayPlannerApp.swift in Sources */,
+				A08D7523767849DE801A1759 /* TimeFormatting.swift in Sources */,
+				5D1CB9E1984A4BC3BB207285 /* RunnerBadge.swift in Sources */,
+				3EFBBBED753A4F4A86674E8F /* TrackExchangeDiagram.swift in Sources */,
+				307F2C9B7D2C40C0945351C9 /* PlanReviewView.swift in Sources */,
+				3B9AF102C47D4A569622AF86 /* RaceDayView.swift in Sources */,
+				768EF393E5E64663964B9C46 /* SetupView.swift in Sources */,
+				117A513E0D25414F8C6D9937 /* StrategyLabView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000000A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4FBC87FCAD78424D88CA9F20 /* RaceSimulatorTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1000000000000000000001A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000002 /* TrackRelayPlanner */;
+			targetProxy = A1000000000000000000001B /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXContainerItemProxy section */
+		A1000000000000000000001B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000002;
+			remoteInfo = TrackRelayPlanner;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A10000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A10000000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackrelay.planner;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackrelay.planner;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A10000000000000000000015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackrelay.plannerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TrackRelayPlanner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TrackRelayPlanner";
+			};
+			name = Debug;
+		};
+		A10000000000000000000016 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.trackrelay.plannerTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TrackRelayPlanner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TrackRelayPlanner";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1000000000000000000000E /* Build configuration list for PBXProject "TrackRelayPlanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000011 /* Debug */,
+				A10000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000000F /* Build configuration list for PBXNativeTarget "TrackRelayPlanner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000013 /* Debug */,
+				A10000000000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000010 /* Build configuration list for PBXNativeTarget "TrackRelayPlannerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000015 /* Debug */,
+				A10000000000000000000016 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000001 /* Project object */;
+}
