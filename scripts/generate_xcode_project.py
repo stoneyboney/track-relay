@@ -2,6 +2,8 @@
 """Generate TrackRelayPlanner.xcodeproj for the iOS MVP."""
 
 from pathlib import Path
+import subprocess
+import sys
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -98,6 +100,10 @@ assets_path.mkdir(parents=True, exist_ok=True)
     '{"colors":[{"idiom":"universal"}],"info":{"author":"xcode","version":1}}',
     encoding="utf-8",
 )
+
+icon_script = ROOT / "scripts" / "generate_app_icon.py"
+if icon_script.exists():
+    subprocess.run([sys.executable, str(icon_script)], check=True)
 
 pbxproj = f"""// !$*UTF8*$!
 {{
