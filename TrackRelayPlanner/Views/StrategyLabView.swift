@@ -7,7 +7,7 @@ struct StrategyLabView: View {
         Form {
             Section("Strategy") {
                 Picker("Pattern", selection: $store.strategyKind) {
-                    ForEach(StrategyKind.allCases) { kind in
+                    ForEach(StrategyKind.allCases.filter { $0 != .manual }) { kind in
                         Text(kind.label).tag(kind)
                     }
                 }
@@ -42,6 +42,7 @@ struct StrategyLabView: View {
                 } ?? store.previewSimulation()
 
                 LabeledContent("Total laps", value: "\(result.totalLaps)")
+                BaselineDeltaBadge(totalLaps: result.totalLaps)
                 LabeledContent("Distance", value: TimeFormatting.distance(kilometers: result.totalKilometers))
                 LabeledContent("Time on clock", value: TimeFormatting.clock(result.elapsedSeconds))
                 LabeledContent("Time remaining", value: TimeFormatting.clock(result.secondsRemaining))
@@ -53,8 +54,25 @@ struct StrategyLabView: View {
                     LabeledContent(plan.runnerB.name, value: "\(shareB) laps")
                 }
             }
+
+            Section("Stint length sensitivity") {
+                Text("How total laps change as \(store.runnerA.name)'s turn length varies, holding everything else fixed.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                StintSensitivityChart(points: sensitivityPoints, currentStint: store.blockSizeA)
+            }
         }
         .navigationTitle("Strategy")
+    }
+
+    private var sensitivityPoints: [StintSensitivityPoint] {
+        StrategyBuilder.stintSensitivity(
+            runnerA: store.runnerA,
+            runnerB: store.runnerB,
+            startingRunnerID: store.effectiveStartingRunnerID,
+            exchangePenaltySeconds: store.exchangePenaltySeconds,
+            blockSizeB: store.blockSizeB
+        )
     }
 
     private func share(for runnerID: UUID, in plan: RelayPlan) -> Int {

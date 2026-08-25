@@ -3,10 +3,10 @@ import Observation
 
 @Observable
 final class AppStore {
-    var runnerA = Runner(name: "Runner A", baseLapSeconds: 62, fatiguePerExtraLapSeconds: 2)
-    var runnerB = Runner(name: "Runner B", baseLapSeconds: 68, fatiguePerExtraLapSeconds: 2)
+    var runnerA = Runner(name: "You", baseLapSeconds: 130, fatiguePerExtraLapSeconds: 1.5)
+    var runnerB = Runner(name: "Wife", baseLapSeconds: 259, fatiguePerExtraLapSeconds: 1)
     var startingRunnerID: UUID?
-    var exchangePenaltySeconds: Double = 1
+    var exchangePenaltySeconds: Double = 2
     var strategyKind: StrategyKind = .optimized
     var blockSizeA: Int = 2
     var blockSizeB: Int = 2
