@@ -126,7 +126,7 @@ enum RaceSimulator {
         )
     }
 
-    private static func countTrailingLaps(for runnerID: UUID, in legs: [LapLeg]) -> Int {
+    static func countTrailingLaps(for runnerID: UUID, in legs: [LapLeg]) -> Int {
         var count = 0
         for leg in legs.reversed() {
             if leg.runnerID == runnerID {

@@ -6,7 +6,7 @@ struct TrackExchangeDiagram: View {
     var body: some View {
         ZStack {
             StadiumTrackShape()
-                .stroke(Color.primary.opacity(0.25), lineWidth: 3)
+                .stroke(Theme.driftwood.opacity(0.4), lineWidth: 3)
 
             if highlightExchange {
                 BackStraightHighlight()
@@ -33,12 +33,12 @@ private struct BackStraightHighlight: View {
         GeometryReader { geo in
             let rect = geo.frame(in: .local)
             RoundedRectangle(cornerRadius: 4)
-                .fill(Color.orange.opacity(0.35))
+                .fill(Theme.sun.opacity(0.5))
                 .frame(width: rect.width * 0.36, height: 10)
                 .position(x: rect.midX, y: rect.minY + 18)
             Text("Exchange")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.orange)
+                .font(Theme.body(.caption2, weight: .semibold))
+                .foregroundStyle(Theme.driftwood)
                 .position(x: rect.midX, y: rect.minY + 32)
         }
     }

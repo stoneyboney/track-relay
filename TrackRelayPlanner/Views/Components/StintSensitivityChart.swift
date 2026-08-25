@@ -13,16 +13,20 @@ struct StintSensitivityChart: View {
                 x: .value("Stint", point.stint),
                 y: .value("Total laps", point.totalLaps)
             )
-            .foregroundStyle(point.stint == currentStint ? .blue : .blue.opacity(0.3))
+            .foregroundStyle(point.stint == currentStint ? Theme.ocean : Theme.oceanSoft)
             .annotation(position: .top) {
                 Text("\(point.totalLaps)")
-                    .font(.caption2.weight(point.stint == currentStint ? .bold : .regular))
-                    .foregroundStyle(point.stint == currentStint ? .blue : .secondary)
+                    .font(Theme.numeric(.caption2, weight: point.stint == currentStint ? .bold : .regular))
+                    .foregroundStyle(point.stint == currentStint ? Theme.oceanDeep : Theme.driftwood)
             }
         }
         .chartXScale(domain: (points.first?.stint ?? 1)...(points.last?.stint ?? 10))
         .chartXAxis {
-            AxisMarks(values: points.map(\.stint))
+            AxisMarks(values: points.map(\.stint)) { _ in
+                AxisValueLabel()
+                    .font(Theme.body(.caption2, weight: .semibold))
+                    .foregroundStyle(Theme.driftwood)
+            }
         }
         .chartYAxis(.hidden)
         .frame(height: 160)

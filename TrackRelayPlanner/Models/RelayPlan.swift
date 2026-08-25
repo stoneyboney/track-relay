@@ -12,7 +12,7 @@ enum StrategyKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .alternateEveryLap: "Alternate every lap"
         case .fixedBlocks: "Fixed blocks"
-        case .optimized: "Optimized"
+        case .optimized: "Fastest overall (greedy)"
         case .manual: "Manual"
         }
     }

@@ -15,33 +15,49 @@ final class RaceDaySession {
         self.plan = plan
     }
 
-    var simulation: RaceSimulationResult {
-        RaceSimulator.simulateProgressive(
-            runnerA: plan.runnerA,
-            runnerB: plan.runnerB,
-            startingRunnerID: plan.startingRunnerID,
-            exchangePenaltySeconds: plan.exchangePenaltySeconds,
-            completedLegs: completedLegs,
-            pendingLapRunnerIDs: remainingPlannedRunnerIDs
-        )
+    /// The very next planned leg — `plan.legs[completedLegs.count]` — not a
+    /// hypothetical lap beyond the whole remaining plan.
+    private var nextPlannedLeg: LapLeg? {
+        guard completedLegs.count < plan.legs.count else { return nil }
+        return plan.legs[completedLegs.count]
+    }
+
+    var nextRunnerID: UUID? {
+        nextPlannedLeg?.runnerID
+    }
+
+    /// Clock time the next planned lap would take, including an exchange
+    /// penalty if it hands off from the last completed leg.
+    var nextLapTime: Double? {
+        guard let nextPlannedLeg, let runner = plan.runner(for: nextPlannedLeg.runnerID) else { return nil }
+        let consecutive: Int
+        if completedLegs.last?.runnerID == nextPlannedLeg.runnerID {
+            consecutive = RaceSimulator.countTrailingLaps(for: nextPlannedLeg.runnerID, in: completedLegs) + 1
+        } else {
+            consecutive = 1
+        }
+        let split = runner.lapTime(consecutiveLap: consecutive)
+        let switching = completedLegs.last != nil && completedLegs.last?.runnerID != nextPlannedLeg.runnerID
+        return split + (switching ? plan.exchangePenaltySeconds : 0)
+    }
+
+    var canStartAnotherLap: Bool {
+        guard let nextLapTime else { return false }
+        return elapsedRaceSeconds + nextLapTime <= RaceRules.durationSeconds
     }
 
     var currentRunnerID: UUID? {
         if isFinished { return completedLegs.last?.runnerID }
         if completedLegs.isEmpty { return plan.startingRunnerID }
-        return simulation.nextRunnerID ?? completedLegs.last?.runnerID
+        return nextRunnerID ?? completedLegs.last?.runnerID
     }
 
     var canCompleteLap: Bool {
         guard isRunning, !isFinished else { return false }
         guard completedLegs.count < plan.legs.count else { return false }
-        guard let nextLapTime = simulation.nextLapTime else { return false }
+        guard let nextLapTime else { return false }
         let remaining = RaceRules.durationSeconds - elapsedRaceSeconds
         return remaining >= nextLapTime
-    }
-
-    private var remainingPlannedRunnerIDs: [UUID] {
-        Array(plan.legs.dropFirst(completedLegs.count).map(\.runnerID))
     }
 
     func startRace() {
@@ -71,22 +87,9 @@ final class RaceDaySession {
         )
         completedLegs.append(leg)
 
-        if completedLegs.count >= plan.legs.count || !canCompleteAnotherLapAfterCompletion {
+        if completedLegs.count >= plan.legs.count || !canStartAnotherLap {
             finishRace()
         }
-    }
-
-    private var canCompleteAnotherLapAfterCompletion: Bool {
-        let pending = RaceSimulator.simulateProgressive(
-            runnerA: plan.runnerA,
-            runnerB: plan.runnerB,
-            startingRunnerID: plan.startingRunnerID,
-            exchangePenaltySeconds: plan.exchangePenaltySeconds,
-            completedLegs: completedLegs,
-            pendingLapRunnerIDs: remainingPlannedRunnerIDs
-        )
-        guard let nextLapTime = pending.nextLapTime else { return false }
-        return (RaceRules.durationSeconds - elapsedRaceSeconds) >= nextLapTime
     }
 
     func finishRace() {

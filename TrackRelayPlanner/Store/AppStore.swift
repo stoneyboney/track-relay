@@ -13,6 +13,12 @@ final class AppStore {
     var plan: RelayPlan?
     var raceSession: RaceDaySession?
 
+    init() {
+        // Start from the brute-force result, not the naive greedy default —
+        // with mismatched paces, greedy alone can end up never handing off.
+        optimizeStrategy()
+    }
+
     var effectiveStartingRunnerID: UUID {
         startingRunnerID ?? runnerA.id
     }

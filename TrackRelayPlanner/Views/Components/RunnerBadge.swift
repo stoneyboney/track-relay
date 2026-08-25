@@ -2,18 +2,21 @@ import SwiftUI
 
 struct RunnerBadge: View {
     let runner: Runner
-    let color: Color
+    let role: RunnerRole
 
     var body: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(color)
+                .fill(role.accent)
                 .frame(width: 10, height: 10)
             Text(runner.name)
-                .font(.subheadline.weight(.semibold))
+                .font(Theme.body(.subheadline, weight: .semibold))
+                .foregroundStyle(Theme.ink)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(color.opacity(0.15), in: Capsule())
+        .background(role.soft, in: Capsule())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(runner.name), \(role.label)")
     }
 }

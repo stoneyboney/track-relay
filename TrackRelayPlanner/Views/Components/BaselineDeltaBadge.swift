@@ -9,7 +9,7 @@ struct BaselineDeltaBadge: View {
 
     var body: some View {
         Label(text, systemImage: symbolName)
-            .font(.subheadline.weight(.bold))
+            .font(Theme.body(.subheadline, weight: .bold))
             .foregroundStyle(color)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -36,8 +36,8 @@ struct BaselineDeltaBadge: View {
     }
 
     private var color: Color {
-        if delta > 0 { .green }
-        else if delta < 0 { .red }
-        else { .secondary }
+        if delta > 0 { Theme.palm }
+        else if delta < 0 { Theme.clay }
+        else { Theme.driftwood }
     }
 }

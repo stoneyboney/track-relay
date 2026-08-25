@@ -4,72 +4,129 @@ struct PlanReviewView: View {
     let plan: RelayPlan
     @State private var showAllLaps = false
 
-    private let runnerAColor = Color.blue
-    private let runnerBColor = Color.green
-
     var body: some View {
-        List {
-            Section("Summary") {
-                LabeledContent("Total laps", value: "\(plan.legs.count)")
-                BaselineDeltaBadge(totalLaps: plan.legs.count)
-                LabeledContent("Distance", value: TimeFormatting.distance(kilometers: Double(plan.legs.count * RaceRules.lapMeters) / 1000))
-                LabeledContent("Strategy", value: plan.strategyKind.label)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                summaryCard
+                exchangeRuleCard
+                lapPlanCard
+            }
+            .padding()
+        }
+        .background(Theme.sand.ignoresSafeArea())
+        .navigationTitle("Race plan")
+    }
+
+    private var summaryCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Together you'd cover")
+                .font(Theme.body(.caption, weight: .bold))
+                .foregroundStyle(Theme.inkSoft)
+                .textCase(.uppercase)
+
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("\(plan.legs.count)")
+                    .font(Theme.display(.largeTitle, weight: .black))
+                    .foregroundStyle(Theme.ink)
+                Text("laps")
+                    .font(Theme.body(.subheadline, weight: .bold))
+                    .foregroundStyle(Theme.inkSoft)
+            }
+
+            BaselineDeltaBadge(totalLaps: plan.legs.count)
+
+            VStack(spacing: 8) {
+                summaryRow("Distance", TimeFormatting.distance(kilometers: Double(plan.legs.count * RaceRules.lapMeters) / 1000))
+                summaryRow("Strategy", plan.strategyKind.label)
                 if plan.strategyKind == .fixedBlocks {
-                    LabeledContent("Blocks", value: "A×\(plan.blockSizeA), B×\(plan.blockSizeB)")
+                    summaryRow("Blocks", "\(plan.runnerA.name) ×\(plan.blockSizeA), \(plan.runnerB.name) ×\(plan.blockSizeB)")
                 }
                 if let last = plan.legs.last {
-                    LabeledContent("Final legal lap ends at", value: TimeFormatting.clock(last.cumulativeSeconds))
-                }
-            }
-
-            Section("Exchange rule") {
-                Label("Handoffs only on the back straight after a full lap", systemImage: "arrow.triangle.swap")
-                Label("Partial laps do not count", systemImage: "xmark.circle")
-            }
-
-            Section("Lap plan") {
-                let visible = showAllLaps ? plan.legs : Array(plan.legs.prefix(20))
-                ForEach(visible) { leg in
-                    LapRow(leg: leg, plan: plan, color: color(for: leg.runnerID))
-                }
-                if plan.legs.count > 20 {
-                    Button(showAllLaps ? "Show fewer" : "Show all \(plan.legs.count) laps") {
-                        showAllLaps.toggle()
-                    }
+                    summaryRow("Final legal lap ends at", TimeFormatting.clock(last.cumulativeSeconds))
                 }
             }
         }
-        .navigationTitle("Race Plan")
+        .themedCard()
     }
 
-    private func color(for runnerID: UUID) -> Color {
-        runnerID == plan.runnerA.id ? runnerAColor : runnerBColor
+    private func summaryRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(Theme.body(.subheadline))
+                .foregroundStyle(Theme.inkSoft)
+            Spacer()
+            Text(value)
+                .font(Theme.numeric(.subheadline, weight: .bold))
+                .foregroundStyle(Theme.ink)
+        }
+    }
+
+    private var exchangeRuleCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Handoffs only on the back straight after a full lap", systemImage: "arrow.triangle.swap")
+            Label("Partial laps do not count", systemImage: "xmark.circle")
+        }
+        .font(Theme.body(.footnote, weight: .medium))
+        .foregroundStyle(Theme.inkSoft)
+        .themedCard()
+    }
+
+    private var lapPlanCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Lap plan")
+                .font(Theme.display(.title3))
+                .foregroundStyle(Theme.ink)
+
+            let visible = showAllLaps ? plan.legs : Array(plan.legs.prefix(20))
+            VStack(spacing: 6) {
+                ForEach(visible) { leg in
+                    LapRow(leg: leg, plan: plan, role: plan.role(for: leg.runnerID))
+                }
+            }
+
+            if plan.legs.count > 20 {
+                Button(showAllLaps ? "Show fewer" : "Show all \(plan.legs.count) laps") {
+                    showAllLaps.toggle()
+                }
+                .font(Theme.body(.subheadline, weight: .semibold))
+                .foregroundStyle(Theme.oceanDeep)
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        .themedCard()
     }
 }
 
 private struct LapRow: View {
     let leg: LapLeg
     let plan: RelayPlan
-    let color: Color
+    let role: RunnerRole
 
     var body: some View {
         HStack {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(role.accent)
+                .frame(width: 4, height: 32)
+
             VStack(alignment: .leading, spacing: 4) {
                 Text("Lap \(leg.lapNumber)")
-                    .font(.headline)
+                    .font(Theme.body(.subheadline, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
                 if let runner = plan.runner(for: leg.runnerID) {
-                    RunnerBadge(runner: runner, color: color)
+                    RunnerBadge(runner: runner, role: role)
                 }
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 Text(TimeFormatting.lapSplit(leg.splitSeconds))
-                    .font(.subheadline.monospacedDigit())
+                    .font(Theme.numeric(.subheadline, weight: .semibold))
+                    .foregroundStyle(Theme.ink)
                 Text(TimeFormatting.clock(leg.cumulativeSeconds))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(Theme.numeric(.caption))
+                    .foregroundStyle(Theme.driftwood)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 8)
     }
 }
