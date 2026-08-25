@@ -11,6 +11,7 @@ struct PlanReviewView: View {
         List {
             Section("Summary") {
                 LabeledContent("Total laps", value: "\(plan.legs.count)")
+                BaselineDeltaBadge(totalLaps: plan.legs.count)
                 LabeledContent("Distance", value: TimeFormatting.distance(kilometers: Double(plan.legs.count * RaceRules.lapMeters) / 1000))
                 LabeledContent("Strategy", value: plan.strategyKind.label)
                 if plan.strategyKind == .fixedBlocks {

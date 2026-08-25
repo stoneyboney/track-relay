@@ -160,6 +160,35 @@ enum StrategyBuilder {
         )
     }
 
+    /// Projected total laps as runner A's fixed-block stint length varies,
+    /// holding runner B's stint, paces, fatigue, and exchange penalty constant.
+    static func stintSensitivity(
+        runnerA: Runner,
+        runnerB: Runner,
+        startingRunnerID: UUID,
+        exchangePenaltySeconds: Double,
+        blockSizeB: Int,
+        stintRange: ClosedRange<Int> = 1...10
+    ) -> [StintSensitivityPoint] {
+        stintRange.map { stint in
+            let sequence = blockSequence(
+                runnerA: runnerA,
+                runnerB: runnerB,
+                startingRunnerID: startingRunnerID,
+                blockSizeA: stint,
+                blockSizeB: max(1, blockSizeB)
+            )
+            let result = RaceSimulator.simulate(
+                runnerA: runnerA,
+                runnerB: runnerB,
+                startingRunnerID: startingRunnerID,
+                exchangePenaltySeconds: exchangePenaltySeconds,
+                lapRunnerIDs: sequence
+            )
+            return StintSensitivityPoint(stint: stint, totalLaps: result.totalLaps)
+        }
+    }
+
     private static func isBetter(_ candidate: RaceSimulationResult, than current: RaceSimulationResult?) -> Bool {
         guard let current else { return true }
         if candidate.totalLaps != current.totalLaps {
