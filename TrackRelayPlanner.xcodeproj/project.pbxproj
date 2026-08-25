@@ -7,71 +7,81 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000018 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* Assets.xcassets */; };
-		EFA6AB9028804DB99C399306 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F2CB7A51C7C4FA19402D5C6 /* ContentView.swift */; };
-		FE8342011F104346867F24E6 /* RaceDaySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333D67AA22684260B6B605F2 /* RaceDaySession.swift */; };
-		A97183E5F08F415C9371F6FF /* RaceSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0593EC8A464BA4B35EA5B2 /* RaceSimulator.swift */; };
-		97E5E258AAEA44C0A9DF6DBD /* StrategyBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5AC862A11A54EE1A17B1F25 /* StrategyBuilder.swift */; };
-		5DD033F864294B238AF76BAA /* RaceRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B014591D8F54DCC8222A19D /* RaceRules.swift */; };
-		BA4EC2F1F60B4E41B8F10F57 /* RelayPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41FA48300A444532A1E187E8 /* RelayPlan.swift */; };
-		CB12DBFC421B4D9EBE8F2459 /* Runner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB30A46B742F49F6AC9B9FAC /* Runner.swift */; };
-		C72C16833EC34B6F85A5A222 /* SoloBaseline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7193B2A5C0E24CB1A1C2ED60 /* SoloBaseline.swift */; };
-		2B7E58F5E49340BA828913A3 /* StintSensitivityPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DFCB5DB32AA4C0CB3B2C2EB /* StintSensitivityPoint.swift */; };
-		3E49E88C453540D7923B87C8 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4320897734540E587512922 /* AppStore.swift */; };
-		61B88F4AE67246598598E7CC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9FD6DF5F5864294BA915502 /* Theme.swift */; };
 		04B96B3A8594485491DDF293 /* TrackRelayPlannerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D423E58E94F473285A78EBD /* TrackRelayPlannerApp.swift */; };
-		19FB368017CF427483D4BF55 /* TimeFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE22FB8DB8D4FBB83A3620D /* TimeFormatting.swift */; };
-		AC1B5357EA294F449756436F /* BaselineDeltaBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AAE5EF74FB64AFB800CB467 /* BaselineDeltaBadge.swift */; };
-		9F4415C75D1444A39EE7355D /* HibiscusFlower.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1169C6CD8D845449D104360 /* HibiscusFlower.swift */; };
-		92740167659E4320AE4E59D5 /* RunnerBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A741A4E7A14EB8B1DDA88F /* RunnerBadge.swift */; };
-		173CD0B47101488AB85AA579 /* RunnerSetupCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4820DA2F3F54548B5F972E2 /* RunnerSetupCard.swift */; };
-		75A5877504D0436A8A651C9B /* StartingRunnerPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75465065CF1349EC98AFAAF6 /* StartingRunnerPicker.swift */; };
-		38357FD801124E36AA5363C4 /* StintSensitivityChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7479FF7BCAD74BC4ABE8A2B1 /* StintSensitivityChart.swift */; };
-		86A35CD852AB42578AB08F62 /* TrackExchangeDiagram.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD312E01F331499D969CF85E /* TrackExchangeDiagram.swift */; };
-		401FB6F87C3042F089463CEB /* PlanReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B89C11101C4F3287C58EA0 /* PlanReviewView.swift */; };
-		C6F60A429A0544FA85D01D43 /* RaceDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB04EB6A6B64A709D93826D /* RaceDayView.swift */; };
-		8FE71A634A194755BB4EBE7E /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B90BEA92F8B4F619BEF7064 /* SetupView.swift */; };
-		BD305CDDB9AE4CE8AA3E2842 /* StrategyLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F6E9E69A0DF4D4C9A3775D0 /* StrategyLabView.swift */; };
-		7CCE2C703A714B32BA49BC0B /* AppStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F62F953BCE2D4955810553A8 /* AppStoreTests.swift */; };
-		BF6A66848D024BFAACD271C1 /* RaceDaySessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B25D4B49414D4E0C8260D222 /* RaceDaySessionTests.swift */; };
-		D85A0C54E28D466EAA72ACCB /* RaceSimulatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94CB697A8C0C4BFD89AE967C /* RaceSimulatorTests.swift */; };
-		207DA73FFCB84C93962F048A /* SoloBaselineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B4DDC297544D7E81E9FFFA /* SoloBaselineTests.swift */; };
 		13F46BD9F99743D5B7DF357B /* StrategyBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BBBD6BB5FB640B58FB918C0 /* StrategyBuilderTests.swift */; };
+		173CD0B47101488AB85AA579 /* Views/Components/RunnerSetupCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4820DA2F3F54548B5F972E2 /* Views/Components/RunnerSetupCard.swift */; };
+		19FB368017CF427483D4BF55 /* Utilities/TimeFormatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE22FB8DB8D4FBB83A3620D /* Utilities/TimeFormatting.swift */; };
+		207DA73FFCB84C93962F048A /* SoloBaselineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B4DDC297544D7E81E9FFFA /* SoloBaselineTests.swift */; };
+		2B7E58F5E49340BA828913A3 /* Models/StintSensitivityPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DFCB5DB32AA4C0CB3B2C2EB /* Models/StintSensitivityPoint.swift */; };
+		38357FD801124E36AA5363C4 /* Views/Components/StintSensitivityChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7479FF7BCAD74BC4ABE8A2B1 /* Views/Components/StintSensitivityChart.swift */; };
+		3E49E88C453540D7923B87C8 /* Store/AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4320897734540E587512922 /* Store/AppStore.swift */; };
+		401FB6F87C3042F089463CEB /* Views/PlanReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B89C11101C4F3287C58EA0 /* Views/PlanReviewView.swift */; };
+		5DD033F864294B238AF76BAA /* Models/RaceRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B014591D8F54DCC8222A19D /* Models/RaceRules.swift */; };
+		61B88F4AE67246598598E7CC /* Theme/Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9FD6DF5F5864294BA915502 /* Theme/Theme.swift */; };
+		75A5877504D0436A8A651C9B /* Views/Components/StartingRunnerPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75465065CF1349EC98AFAAF6 /* Views/Components/StartingRunnerPicker.swift */; };
+		7CCE2C703A714B32BA49BC0B /* AppStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F62F953BCE2D4955810553A8 /* AppStoreTests.swift */; };
+		86A35CD852AB42578AB08F62 /* Views/Components/TrackExchangeDiagram.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD312E01F331499D969CF85E /* Views/Components/TrackExchangeDiagram.swift */; };
+		8FE71A634A194755BB4EBE7E /* Views/SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B90BEA92F8B4F619BEF7064 /* Views/SetupView.swift */; };
+		92740167659E4320AE4E59D5 /* Views/Components/RunnerBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38A741A4E7A14EB8B1DDA88F /* Views/Components/RunnerBadge.swift */; };
+		97E5E258AAEA44C0A9DF6DBD /* Engine/StrategyBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5AC862A11A54EE1A17B1F25 /* Engine/StrategyBuilder.swift */; };
+		9F4415C75D1444A39EE7355D /* Views/Components/HibiscusFlower.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1169C6CD8D845449D104360 /* Views/Components/HibiscusFlower.swift */; };
+		A10000000000000000000018 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* Assets.xcassets */; };
+		A97183E5F08F415C9371F6FF /* Engine/RaceSimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0593EC8A464BA4B35EA5B2 /* Engine/RaceSimulator.swift */; };
+		AC1B5357EA294F449756436F /* Views/Components/BaselineDeltaBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AAE5EF74FB64AFB800CB467 /* Views/Components/BaselineDeltaBadge.swift */; };
+		BA4EC2F1F60B4E41B8F10F57 /* Models/RelayPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41FA48300A444532A1E187E8 /* Models/RelayPlan.swift */; };
+		BD305CDDB9AE4CE8AA3E2842 /* Views/StrategyLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F6E9E69A0DF4D4C9A3775D0 /* Views/StrategyLabView.swift */; };
+		BF6A66848D024BFAACD271C1 /* RaceDaySessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B25D4B49414D4E0C8260D222 /* RaceDaySessionTests.swift */; };
+		C6F60A429A0544FA85D01D43 /* Views/RaceDayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB04EB6A6B64A709D93826D /* Views/RaceDayView.swift */; };
+		C72C16833EC34B6F85A5A222 /* Models/SoloBaseline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7193B2A5C0E24CB1A1C2ED60 /* Models/SoloBaseline.swift */; };
+		CB12DBFC421B4D9EBE8F2459 /* Models/Runner.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB30A46B742F49F6AC9B9FAC /* Models/Runner.swift */; };
+		D85A0C54E28D466EAA72ACCB /* RaceSimulatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94CB697A8C0C4BFD89AE967C /* RaceSimulatorTests.swift */; };
+		EFA6AB9028804DB99C399306 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F2CB7A51C7C4FA19402D5C6 /* ContentView.swift */; };
+		FE8342011F104346867F24E6 /* Engine/RaceDaySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 333D67AA22684260B6B605F2 /* Engine/RaceDaySession.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		A1000000000000000000001B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A10000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000002;
+			remoteInfo = TrackRelayPlanner;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		02B89C11101C4F3287C58EA0 /* Views/PlanReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/PlanReviewView.swift; sourceTree = "<group>"; };
+		1DFCB5DB32AA4C0CB3B2C2EB /* Models/StintSensitivityPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/StintSensitivityPoint.swift; sourceTree = "<group>"; };
+		2BBBD6BB5FB640B58FB918C0 /* StrategyBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrategyBuilderTests.swift; sourceTree = "<group>"; };
+		333D67AA22684260B6B605F2 /* Engine/RaceDaySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine/RaceDaySession.swift; sourceTree = "<group>"; };
+		38A741A4E7A14EB8B1DDA88F /* Views/Components/RunnerBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/RunnerBadge.swift; sourceTree = "<group>"; };
+		3AAE5EF74FB64AFB800CB467 /* Views/Components/BaselineDeltaBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/BaselineDeltaBadge.swift; sourceTree = "<group>"; };
+		3CE22FB8DB8D4FBB83A3620D /* Utilities/TimeFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Utilities/TimeFormatting.swift; sourceTree = "<group>"; };
+		3F2CB7A51C7C4FA19402D5C6 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		41FA48300A444532A1E187E8 /* Models/RelayPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/RelayPlan.swift; sourceTree = "<group>"; };
+		4B014591D8F54DCC8222A19D /* Models/RaceRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/RaceRules.swift; sourceTree = "<group>"; };
+		6F6E9E69A0DF4D4C9A3775D0 /* Views/StrategyLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/StrategyLabView.swift; sourceTree = "<group>"; };
+		7193B2A5C0E24CB1A1C2ED60 /* Models/SoloBaseline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/SoloBaseline.swift; sourceTree = "<group>"; };
+		7479FF7BCAD74BC4ABE8A2B1 /* Views/Components/StintSensitivityChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/StintSensitivityChart.swift; sourceTree = "<group>"; };
+		75465065CF1349EC98AFAAF6 /* Views/Components/StartingRunnerPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/StartingRunnerPicker.swift; sourceTree = "<group>"; };
+		7B90BEA92F8B4F619BEF7064 /* Views/SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/SetupView.swift; sourceTree = "<group>"; };
+		8D423E58E94F473285A78EBD /* TrackRelayPlannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackRelayPlannerApp.swift; sourceTree = "<group>"; };
+		8EB04EB6A6B64A709D93826D /* Views/RaceDayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/RaceDayView.swift; sourceTree = "<group>"; };
+		94CB697A8C0C4BFD89AE967C /* RaceSimulatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaceSimulatorTests.swift; sourceTree = "<group>"; };
+		9B0593EC8A464BA4B35EA5B2 /* Engine/RaceSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine/RaceSimulator.swift; sourceTree = "<group>"; };
 		A10000000000000000000004 /* TrackRelayPlanner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TrackRelayPlanner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000005 /* TrackRelayPlannerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TrackRelayPlannerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000017 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		3F2CB7A51C7C4FA19402D5C6 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContentView.swift"; sourceTree = "<group>"; };
-		333D67AA22684260B6B605F2 /* RaceDaySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Engine/RaceDaySession.swift"; sourceTree = "<group>"; };
-		9B0593EC8A464BA4B35EA5B2 /* RaceSimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Engine/RaceSimulator.swift"; sourceTree = "<group>"; };
-		C5AC862A11A54EE1A17B1F25 /* StrategyBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Engine/StrategyBuilder.swift"; sourceTree = "<group>"; };
-		4B014591D8F54DCC8222A19D /* RaceRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/RaceRules.swift"; sourceTree = "<group>"; };
-		41FA48300A444532A1E187E8 /* RelayPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/RelayPlan.swift"; sourceTree = "<group>"; };
-		FB30A46B742F49F6AC9B9FAC /* Runner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/Runner.swift"; sourceTree = "<group>"; };
-		7193B2A5C0E24CB1A1C2ED60 /* SoloBaseline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/SoloBaseline.swift"; sourceTree = "<group>"; };
-		1DFCB5DB32AA4C0CB3B2C2EB /* StintSensitivityPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Models/StintSensitivityPoint.swift"; sourceTree = "<group>"; };
-		E4320897734540E587512922 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Store/AppStore.swift"; sourceTree = "<group>"; };
-		D9FD6DF5F5864294BA915502 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme/Theme.swift"; sourceTree = "<group>"; };
-		8D423E58E94F473285A78EBD /* TrackRelayPlannerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TrackRelayPlannerApp.swift"; sourceTree = "<group>"; };
-		3CE22FB8DB8D4FBB83A3620D /* TimeFormatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Utilities/TimeFormatting.swift"; sourceTree = "<group>"; };
-		3AAE5EF74FB64AFB800CB467 /* BaselineDeltaBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/BaselineDeltaBadge.swift"; sourceTree = "<group>"; };
-		C1169C6CD8D845449D104360 /* HibiscusFlower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/HibiscusFlower.swift"; sourceTree = "<group>"; };
-		38A741A4E7A14EB8B1DDA88F /* RunnerBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/RunnerBadge.swift"; sourceTree = "<group>"; };
-		C4820DA2F3F54548B5F972E2 /* RunnerSetupCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/RunnerSetupCard.swift"; sourceTree = "<group>"; };
-		75465065CF1349EC98AFAAF6 /* StartingRunnerPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/StartingRunnerPicker.swift"; sourceTree = "<group>"; };
-		7479FF7BCAD74BC4ABE8A2B1 /* StintSensitivityChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/StintSensitivityChart.swift"; sourceTree = "<group>"; };
-		FD312E01F331499D969CF85E /* TrackExchangeDiagram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/Components/TrackExchangeDiagram.swift"; sourceTree = "<group>"; };
-		02B89C11101C4F3287C58EA0 /* PlanReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/PlanReviewView.swift"; sourceTree = "<group>"; };
-		8EB04EB6A6B64A709D93826D /* RaceDayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/RaceDayView.swift"; sourceTree = "<group>"; };
-		7B90BEA92F8B4F619BEF7064 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/SetupView.swift"; sourceTree = "<group>"; };
-		6F6E9E69A0DF4D4C9A3775D0 /* StrategyLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Views/StrategyLabView.swift"; sourceTree = "<group>"; };
-		F62F953BCE2D4955810553A8 /* AppStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppStoreTests.swift"; sourceTree = "<group>"; };
-		B25D4B49414D4E0C8260D222 /* RaceDaySessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RaceDaySessionTests.swift"; sourceTree = "<group>"; };
-		94CB697A8C0C4BFD89AE967C /* RaceSimulatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RaceSimulatorTests.swift"; sourceTree = "<group>"; };
-		E7B4DDC297544D7E81E9FFFA /* SoloBaselineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SoloBaselineTests.swift"; sourceTree = "<group>"; };
-		2BBBD6BB5FB640B58FB918C0 /* StrategyBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StrategyBuilderTests.swift"; sourceTree = "<group>"; };
+		B25D4B49414D4E0C8260D222 /* RaceDaySessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RaceDaySessionTests.swift; sourceTree = "<group>"; };
+		C1169C6CD8D845449D104360 /* Views/Components/HibiscusFlower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/HibiscusFlower.swift; sourceTree = "<group>"; };
+		C4820DA2F3F54548B5F972E2 /* Views/Components/RunnerSetupCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/RunnerSetupCard.swift; sourceTree = "<group>"; };
+		C5AC862A11A54EE1A17B1F25 /* Engine/StrategyBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine/StrategyBuilder.swift; sourceTree = "<group>"; };
+		D9FD6DF5F5864294BA915502 /* Theme/Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme/Theme.swift; sourceTree = "<group>"; };
+		E4320897734540E587512922 /* Store/AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store/AppStore.swift; sourceTree = "<group>"; };
+		E7B4DDC297544D7E81E9FFFA /* SoloBaselineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoloBaselineTests.swift; sourceTree = "<group>"; };
+		F62F953BCE2D4955810553A8 /* AppStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreTests.swift; sourceTree = "<group>"; };
+		FB30A46B742F49F6AC9B9FAC /* Models/Runner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/Runner.swift; sourceTree = "<group>"; };
+		FD312E01F331499D969CF85E /* Views/Components/TrackExchangeDiagram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/TrackExchangeDiagram.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -101,43 +111,34 @@
 			);
 			sourceTree = "<group>";
 		};
-		A10000000000000000000019 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				A10000000000000000000004 /* TrackRelayPlanner.app */,
-				A10000000000000000000005 /* TrackRelayPlannerTests.xctest */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
 		A10000000000000000000007 /* TrackRelayPlanner */ = {
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000017 /* Assets.xcassets */,
 				3F2CB7A51C7C4FA19402D5C6 /* ContentView.swift */,
-				333D67AA22684260B6B605F2 /* RaceDaySession.swift */,
-				9B0593EC8A464BA4B35EA5B2 /* RaceSimulator.swift */,
-				C5AC862A11A54EE1A17B1F25 /* StrategyBuilder.swift */,
-				4B014591D8F54DCC8222A19D /* RaceRules.swift */,
-				41FA48300A444532A1E187E8 /* RelayPlan.swift */,
-				FB30A46B742F49F6AC9B9FAC /* Runner.swift */,
-				7193B2A5C0E24CB1A1C2ED60 /* SoloBaseline.swift */,
-				1DFCB5DB32AA4C0CB3B2C2EB /* StintSensitivityPoint.swift */,
-				E4320897734540E587512922 /* AppStore.swift */,
-				D9FD6DF5F5864294BA915502 /* Theme.swift */,
+				333D67AA22684260B6B605F2 /* Engine/RaceDaySession.swift */,
+				9B0593EC8A464BA4B35EA5B2 /* Engine/RaceSimulator.swift */,
+				C5AC862A11A54EE1A17B1F25 /* Engine/StrategyBuilder.swift */,
+				4B014591D8F54DCC8222A19D /* Models/RaceRules.swift */,
+				41FA48300A444532A1E187E8 /* Models/RelayPlan.swift */,
+				FB30A46B742F49F6AC9B9FAC /* Models/Runner.swift */,
+				7193B2A5C0E24CB1A1C2ED60 /* Models/SoloBaseline.swift */,
+				1DFCB5DB32AA4C0CB3B2C2EB /* Models/StintSensitivityPoint.swift */,
+				E4320897734540E587512922 /* Store/AppStore.swift */,
+				D9FD6DF5F5864294BA915502 /* Theme/Theme.swift */,
 				8D423E58E94F473285A78EBD /* TrackRelayPlannerApp.swift */,
-				3CE22FB8DB8D4FBB83A3620D /* TimeFormatting.swift */,
-				3AAE5EF74FB64AFB800CB467 /* BaselineDeltaBadge.swift */,
-				C1169C6CD8D845449D104360 /* HibiscusFlower.swift */,
-				38A741A4E7A14EB8B1DDA88F /* RunnerBadge.swift */,
-				C4820DA2F3F54548B5F972E2 /* RunnerSetupCard.swift */,
-				75465065CF1349EC98AFAAF6 /* StartingRunnerPicker.swift */,
-				7479FF7BCAD74BC4ABE8A2B1 /* StintSensitivityChart.swift */,
-				FD312E01F331499D969CF85E /* TrackExchangeDiagram.swift */,
-				02B89C11101C4F3287C58EA0 /* PlanReviewView.swift */,
-				8EB04EB6A6B64A709D93826D /* RaceDayView.swift */,
-				7B90BEA92F8B4F619BEF7064 /* SetupView.swift */,
-				6F6E9E69A0DF4D4C9A3775D0 /* StrategyLabView.swift */,
+				3CE22FB8DB8D4FBB83A3620D /* Utilities/TimeFormatting.swift */,
+				3AAE5EF74FB64AFB800CB467 /* Views/Components/BaselineDeltaBadge.swift */,
+				C1169C6CD8D845449D104360 /* Views/Components/HibiscusFlower.swift */,
+				38A741A4E7A14EB8B1DDA88F /* Views/Components/RunnerBadge.swift */,
+				C4820DA2F3F54548B5F972E2 /* Views/Components/RunnerSetupCard.swift */,
+				75465065CF1349EC98AFAAF6 /* Views/Components/StartingRunnerPicker.swift */,
+				7479FF7BCAD74BC4ABE8A2B1 /* Views/Components/StintSensitivityChart.swift */,
+				FD312E01F331499D969CF85E /* Views/Components/TrackExchangeDiagram.swift */,
+				02B89C11101C4F3287C58EA0 /* Views/PlanReviewView.swift */,
+				8EB04EB6A6B64A709D93826D /* Views/RaceDayView.swift */,
+				7B90BEA92F8B4F619BEF7064 /* Views/SetupView.swift */,
+				6F6E9E69A0DF4D4C9A3775D0 /* Views/StrategyLabView.swift */,
 			);
 			path = TrackRelayPlanner;
 			sourceTree = "<group>";
@@ -152,6 +153,15 @@
 				2BBBD6BB5FB640B58FB918C0 /* StrategyBuilderTests.swift */,
 			);
 			path = TrackRelayPlannerTests;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000019 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000004 /* TrackRelayPlanner.app */,
+				A10000000000000000000005 /* TrackRelayPlannerTests.xctest */,
+			);
+			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -246,29 +256,29 @@
 			buildActionMask = 2147483647;
 			files = (
 				EFA6AB9028804DB99C399306 /* ContentView.swift in Sources */,
-				FE8342011F104346867F24E6 /* RaceDaySession.swift in Sources */,
-				A97183E5F08F415C9371F6FF /* RaceSimulator.swift in Sources */,
-				97E5E258AAEA44C0A9DF6DBD /* StrategyBuilder.swift in Sources */,
-				5DD033F864294B238AF76BAA /* RaceRules.swift in Sources */,
-				BA4EC2F1F60B4E41B8F10F57 /* RelayPlan.swift in Sources */,
-				CB12DBFC421B4D9EBE8F2459 /* Runner.swift in Sources */,
-				C72C16833EC34B6F85A5A222 /* SoloBaseline.swift in Sources */,
-				2B7E58F5E49340BA828913A3 /* StintSensitivityPoint.swift in Sources */,
-				3E49E88C453540D7923B87C8 /* AppStore.swift in Sources */,
-				61B88F4AE67246598598E7CC /* Theme.swift in Sources */,
+				FE8342011F104346867F24E6 /* Engine/RaceDaySession.swift in Sources */,
+				A97183E5F08F415C9371F6FF /* Engine/RaceSimulator.swift in Sources */,
+				97E5E258AAEA44C0A9DF6DBD /* Engine/StrategyBuilder.swift in Sources */,
+				5DD033F864294B238AF76BAA /* Models/RaceRules.swift in Sources */,
+				BA4EC2F1F60B4E41B8F10F57 /* Models/RelayPlan.swift in Sources */,
+				CB12DBFC421B4D9EBE8F2459 /* Models/Runner.swift in Sources */,
+				C72C16833EC34B6F85A5A222 /* Models/SoloBaseline.swift in Sources */,
+				2B7E58F5E49340BA828913A3 /* Models/StintSensitivityPoint.swift in Sources */,
+				3E49E88C453540D7923B87C8 /* Store/AppStore.swift in Sources */,
+				61B88F4AE67246598598E7CC /* Theme/Theme.swift in Sources */,
 				04B96B3A8594485491DDF293 /* TrackRelayPlannerApp.swift in Sources */,
-				19FB368017CF427483D4BF55 /* TimeFormatting.swift in Sources */,
-				AC1B5357EA294F449756436F /* BaselineDeltaBadge.swift in Sources */,
-				9F4415C75D1444A39EE7355D /* HibiscusFlower.swift in Sources */,
-				92740167659E4320AE4E59D5 /* RunnerBadge.swift in Sources */,
-				173CD0B47101488AB85AA579 /* RunnerSetupCard.swift in Sources */,
-				75A5877504D0436A8A651C9B /* StartingRunnerPicker.swift in Sources */,
-				38357FD801124E36AA5363C4 /* StintSensitivityChart.swift in Sources */,
-				86A35CD852AB42578AB08F62 /* TrackExchangeDiagram.swift in Sources */,
-				401FB6F87C3042F089463CEB /* PlanReviewView.swift in Sources */,
-				C6F60A429A0544FA85D01D43 /* RaceDayView.swift in Sources */,
-				8FE71A634A194755BB4EBE7E /* SetupView.swift in Sources */,
-				BD305CDDB9AE4CE8AA3E2842 /* StrategyLabView.swift in Sources */,
+				19FB368017CF427483D4BF55 /* Utilities/TimeFormatting.swift in Sources */,
+				AC1B5357EA294F449756436F /* Views/Components/BaselineDeltaBadge.swift in Sources */,
+				9F4415C75D1444A39EE7355D /* Views/Components/HibiscusFlower.swift in Sources */,
+				92740167659E4320AE4E59D5 /* Views/Components/RunnerBadge.swift in Sources */,
+				173CD0B47101488AB85AA579 /* Views/Components/RunnerSetupCard.swift in Sources */,
+				75A5877504D0436A8A651C9B /* Views/Components/StartingRunnerPicker.swift in Sources */,
+				38357FD801124E36AA5363C4 /* Views/Components/StintSensitivityChart.swift in Sources */,
+				86A35CD852AB42578AB08F62 /* Views/Components/TrackExchangeDiagram.swift in Sources */,
+				401FB6F87C3042F089463CEB /* Views/PlanReviewView.swift in Sources */,
+				C6F60A429A0544FA85D01D43 /* Views/RaceDayView.swift in Sources */,
+				8FE71A634A194755BB4EBE7E /* Views/SetupView.swift in Sources */,
+				BD305CDDB9AE4CE8AA3E2842 /* Views/StrategyLabView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -293,16 +303,6 @@
 			targetProxy = A1000000000000000000001B /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
-
-/* Begin PBXContainerItemProxy section */
-		A1000000000000000000001B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = A10000000000000000000001 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A10000000000000000000002;
-			remoteInfo = TrackRelayPlanner;
-		};
-/* End PBXContainerItemProxy section */
 
 /* Begin XCBuildConfiguration section */
 		A10000000000000000000011 /* Debug */ = {
@@ -348,7 +348,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 22M9LJW4G7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -372,7 +372,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 22M9LJW4G7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
