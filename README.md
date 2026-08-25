@@ -18,10 +18,10 @@ iOS MVP for a **2-person track relay**: **10,000 seconds** on a **400 m** track.
    python3 scripts/generate_app_icon.py
    ```
 
-3. Open the project:
+3. Open the project (from the repo root):
 
    ```bash
-   open /Users/matthiassteinbeck/Projects/track-relay-planner/TrackRelayPlanner.xcodeproj
+   open TrackRelayPlanner.xcodeproj
    ```
 
 4. Select your **Development Team** in the TrackRelayPlanner target (Signing & Capabilities).
@@ -38,7 +38,7 @@ python3 scripts/generate_xcode_project.py
 ## Build from the command line
 
 ```bash
-cd /Users/matthiassteinbeck/Projects/track-relay-planner
+# from the repo root
 python3 scripts/generate_app_icon.py
 xcodebuild build -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
@@ -47,7 +47,7 @@ xcodebuild build -scheme TrackRelayPlanner \
 ## Run tests
 
 ```bash
-cd /Users/matthiassteinbeck/Projects/track-relay-planner
+# from the repo root
 xcodebuild test -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
