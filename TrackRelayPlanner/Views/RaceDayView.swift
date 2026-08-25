@@ -1,17 +1,26 @@
 import SwiftUI
+import UIKit
 
 struct RaceDayView: View {
     @Bindable var session: RaceDaySession
     let plan: RelayPlan
 
+    @State private var isHoldingEndRace = false
+
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+
+    // Scale relative to largeTitle so these stay Dynamic Type-safe while
+    // being genuinely huge at the default size — a glance-from-arm's-length
+    // display, not just a slightly bigger label.
+    @ScaledMetric(relativeTo: .largeTitle) private var runnerNameSize: CGFloat = 56
+    @ScaledMetric(relativeTo: .largeTitle) private var lapNumberSize: CGFloat = 84
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 clockCard
-                runnerCard
-                exchangeCard
+                heroCard
+                statusCard
                 actionButtons
                 progressCard
             }
@@ -21,6 +30,15 @@ struct RaceDayView: View {
         .navigationTitle("Race day")
         .onReceive(timer) { date in
             session.updateElapsed(from: date)
+        }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = session.isRunning
+        }
+        .onChange(of: session.isRunning) { _, isRunning in
+            UIApplication.shared.isIdleTimerDisabled = isRunning
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
         }
     }
 
@@ -40,35 +58,96 @@ struct RaceDayView: View {
         .themedCard()
     }
 
-    private var runnerCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("On track now")
-                .font(Theme.body(.subheadline))
-                .foregroundStyle(Theme.inkSoft)
+    private var heroCard: some View {
+        VStack(spacing: 16) {
             if let runner = currentRunner {
-                RunnerBadge(runner: runner, role: plan.role(for: runner.id))
-                    .font(.title2)
+                let role = plan.role(for: runner.id)
+                Text(runner.name)
+                    .font(.system(size: runnerNameSize, weight: .black, design: .serif))
+                    .foregroundStyle(Theme.ink)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 20)
+                    .background(role.mid, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+                    .accessibilityLabel("\(runner.name), \(role.label), on track now")
             }
-            Text("Lap \(session.completedLegs.count + (session.isFinished ? 0 : 1)) of \(plan.legs.count)")
-                .font(Theme.display(.title3))
-                .foregroundStyle(Theme.ink)
+
+            VStack(spacing: 2) {
+                Text("\(session.completedLegs.count + (session.isFinished ? 0 : 1))")
+                    .font(.system(size: lapNumberSize, weight: .black, design: .monospaced))
+                    .foregroundStyle(Theme.ink)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                Text("of \(plan.legs.count) laps")
+                    .font(Theme.body(.title3, weight: .semibold))
+                    .foregroundStyle(Theme.driftwood)
+            }
+
+            lapsAheadBadge
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .themedCard()
+    }
+
+    private var lapsAheadBadge: some View {
+        let delta = session.lapsAheadOfPlan
+        let text: String
+        let symbol: String
+        let color: Color
+        if delta > 0 {
+            text = "+\(delta) ahead of plan"
+            symbol = "arrow.up"
+            color = Theme.palm
+        } else if delta < 0 {
+            text = "\(abs(delta)) behind plan"
+            symbol = "arrow.down"
+            color = Theme.clay
+        } else {
+            text = "On pace"
+            symbol = "equal"
+            color = Theme.driftwood
+        }
+        return Label(text, systemImage: symbol)
+            .font(Theme.body(.subheadline, weight: .bold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(color.opacity(0.15), in: Capsule())
+    }
+
+    @ViewBuilder
+    private var statusCard: some View {
+        if session.isRunning && !session.canStartAnotherLap {
+            warningBanner
+        } else {
+            exchangeCard
+        }
+    }
+
+    private var warningBanner: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 32, weight: .bold))
+            Text("No time for another lap")
+                .font(Theme.display(.title2, weight: .black))
+            Text("Partial laps don't count. Don't start again.")
+                .font(Theme.body(.subheadline, weight: .semibold))
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(Theme.paper)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+        .background(Theme.clay, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private var exchangeCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if session.canStartAnotherLap, let next = nextRunner, next.id != currentRunner?.id {
+            if let next = nextRunner, next.id != currentRunner?.id {
                 Label("After this lap: exchange at back straight", systemImage: "arrow.left.arrow.right")
                     .foregroundStyle(Theme.ink)
                 RunnerBadge(runner: next, role: plan.role(for: next.id))
-            } else if !session.canStartAnotherLap {
-                Label("Not enough time for another full lap", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Theme.clay)
-                Text("Partial laps do not count. Do not start another lap.")
-                    .font(Theme.body(.footnote))
-                    .foregroundStyle(Theme.inkSoft)
             } else {
                 Label("Stay on same runner — no exchange this lap", systemImage: "figure.run")
                     .foregroundStyle(Theme.ink)
@@ -105,30 +184,16 @@ struct RaceDayView: View {
                     session.completeLap()
                 } label: {
                     Text("Lap complete")
-                        .font(Theme.body(.title3, weight: .bold))
+                        .font(Theme.body(.title2, weight: .bold))
                         .foregroundStyle(canCompleteLap ? Theme.ink : Theme.driftwood)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 20)
+                        .padding(.vertical, 24)
                         .background(canCompleteLap ? Theme.sun : Theme.sand, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(!canCompleteLap)
 
-                Button {
-                    session.finishRace()
-                } label: {
-                    Text("End race")
-                        .font(Theme.body(.subheadline, weight: .semibold))
-                        .foregroundStyle(Theme.clay)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Theme.paper, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous)
-                                .stroke(Theme.clay.opacity(0.4), lineWidth: 1.5)
-                        )
-                }
-                .buttonStyle(.plain)
+                endRaceControl
             }
 
             if session.isFinished {
@@ -149,6 +214,23 @@ struct RaceDayView: View {
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    /// Deliberately hard to trigger by accident mid-race: small, subdued,
+    /// and requires a one-second hold rather than a single tap.
+    private var endRaceControl: some View {
+        Text(isHoldingEndRace ? "Keep holding to end…" : "Hold to end race")
+            .font(Theme.body(.footnote, weight: .semibold))
+            .foregroundStyle(Theme.clay.opacity(isHoldingEndRace ? 1 : 0.7))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+            .onLongPressGesture(
+                minimumDuration: 1.0,
+                pressing: { pressing in isHoldingEndRace = pressing },
+                perform: { session.finishRace() }
+            )
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Double tap and hold for one second to end the race early")
     }
 
     private var progressCard: some View {

@@ -60,6 +60,13 @@ final class RaceDaySession {
         return remaining >= nextLapTime
     }
 
+    /// Laps completed minus laps the plan expected to be done by now, at the
+    /// live clock. Positive means ahead of plan, negative means behind.
+    var lapsAheadOfPlan: Int {
+        let expectedByNow = plan.legs.filter { $0.cumulativeSeconds <= elapsedRaceSeconds }.count
+        return completedLegs.count - expectedByNow
+    }
+
     func startRace() {
         guard !isRunning, !isFinished else { return }
         isRunning = true

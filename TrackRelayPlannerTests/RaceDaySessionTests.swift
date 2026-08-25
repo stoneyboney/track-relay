@@ -65,4 +65,39 @@ final class RaceDaySessionTests: XCTestCase {
         XCTAssertEqual(session.nextRunnerID, wife.id)
         XCTAssertEqual(session.nextLapTime ?? 0, 259 + 2, accuracy: 0.01)
     }
+
+    func testLapsAheadOfPlanIsZeroWhenExactlyOnPace() {
+        let plan = makePlan()
+        let session = RaceDaySession(plan: plan)
+        session.startRace()
+
+        session.completeLap(at: session.raceStartedAt!.addingTimeInterval(plan.legs[0].cumulativeSeconds))
+
+        XCTAssertEqual(session.lapsAheadOfPlan, 0)
+    }
+
+    func testLapsAheadOfPlanIsPositiveWhenFasterThanPlanned() {
+        let plan = makePlan()
+        let session = RaceDaySession(plan: plan)
+        session.startRace()
+
+        // The plan expects the first lap to land at ~130s; finishing well
+        // before that means the clock hasn't caught up to any planned leg
+        // yet, so one completed lap reads as one lap ahead.
+        session.completeLap(at: session.raceStartedAt!.addingTimeInterval(100))
+
+        XCTAssertEqual(session.lapsAheadOfPlan, 1)
+    }
+
+    func testLapsAheadOfPlanIsNegativeWhenSlowerThanPlanned() {
+        let plan = makePlan()
+        let session = RaceDaySession(plan: plan)
+        session.startRace()
+
+        // Let the clock run past several planned legs' cumulative times
+        // before logging the first real lap.
+        session.completeLap(at: session.raceStartedAt!.addingTimeInterval(plan.legs[2].cumulativeSeconds))
+
+        XCTAssertEqual(session.lapsAheadOfPlan, -2)
+    }
 }
