@@ -13,15 +13,91 @@ final class AppStore {
     var plan: RelayPlan?
     var raceSession: RaceDaySession?
 
-    init() {
-        // Start from the brute-force result, not the naive greedy default —
-        // with mismatched paces, greedy alone can end up never handing off.
-        optimizeStrategy()
+    /// A saved in-progress race found at launch, waiting on a resume/discard
+    /// decision. Deliberately not turned into `raceSession` automatically —
+    /// an abandoned race shouldn't resurrect itself.
+    private(set) var resumableSnapshot: RaceDaySessionSnapshot?
+
+    @ObservationIgnored private let store: PersistenceStore
+
+    init(store: PersistenceStore = FilePersistenceStore()) {
+        self.store = store
+
+        if let saved = store.load(AppStoreSnapshot.self, from: .appSettings),
+           saved.schemaVersion == SnapshotSchema.current {
+            // Restore the setup rather than re-deriving it: the optimizer
+            // search is not free, and a previously chosen strategy is a
+            // deliberate choice we shouldn't silently overwrite on launch.
+            runnerA = saved.runnerA
+            runnerB = saved.runnerB
+            startingRunnerID = saved.startingRunnerID
+            exchangePenaltySeconds = saved.exchangePenaltySeconds
+            strategyKind = saved.strategyKind
+            blockSizeA = saved.blockSizeA
+            blockSizeB = saved.blockSizeB
+            buildPlan()
+        } else {
+            // First launch: start from the brute-force result, not the naive
+            // greedy default — with mismatched paces, greedy alone can end up
+            // never handing off.
+            optimizeStrategy()
+        }
+
+        let savedRace = store.load(RaceDaySessionSnapshot.self, from: .raceSession)
+        resumableSnapshot = (savedRace?.isResumable ?? false) ? savedRace : nil
     }
 
     var effectiveStartingRunnerID: UUID {
         startingRunnerID ?? runnerA.id
     }
+
+    // MARK: - Persistence
+
+    var snapshot: AppStoreSnapshot {
+        AppStoreSnapshot(
+            runnerA: runnerA,
+            runnerB: runnerB,
+            startingRunnerID: startingRunnerID,
+            exchangePenaltySeconds: exchangePenaltySeconds,
+            strategyKind: strategyKind,
+            blockSizeA: blockSizeA,
+            blockSizeB: blockSizeB
+        )
+    }
+
+    /// Persists setup and, if a race is underway, the race itself. Cheap
+    /// enough to call on every meaningful change and on backgrounding.
+    func save() {
+        try? store.save(snapshot, as: .appSettings)
+        if let raceSession {
+            try? store.save(raceSession.snapshot, as: .raceSession)
+        }
+    }
+
+    /// Adopts the saved in-progress race, rebuilding its clock from the stored
+    /// wall-clock start.
+    func resumeSavedRace() {
+        guard let resumableSnapshot,
+              let restored = RaceDaySession(snapshot: resumableSnapshot) else { return }
+        adopt(restored)
+        plan = restored.plan
+        self.resumableSnapshot = nil
+        save()
+    }
+
+    /// Wires a session's change hook to persistence, so every logged lap is
+    /// written out immediately rather than at some later checkpoint.
+    private func adopt(_ session: RaceDaySession) {
+        session.onStateChange = { [weak self] in self?.save() }
+        raceSession = session
+    }
+
+    func discardSavedRace() {
+        resumableSnapshot = nil
+        store.clear(.raceSession)
+    }
+
+    // MARK: - Planning
 
     func buildPlan() {
         plan = StrategyBuilder.makePlan(
@@ -81,6 +157,7 @@ final class AppStore {
     func startRaceDay() {
         if plan == nil { buildPlan() }
         guard let plan else { return }
-        raceSession = RaceDaySession(plan: plan)
+        adopt(RaceDaySession(plan: plan))
+        save()
     }
 }

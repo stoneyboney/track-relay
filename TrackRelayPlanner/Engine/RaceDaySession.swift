@@ -11,6 +11,11 @@ final class RaceDaySession {
 
     var elapsedRaceSeconds: Double = 0
 
+    /// Called after any change worth persisting (race started, lap logged,
+    /// race finished or reset). Set by `AppStore` so a lap survives an app
+    /// kill the moment it's logged, without views knowing about storage.
+    @ObservationIgnored var onStateChange: (() -> Void)?
+
     init(plan: RelayPlan) {
         self.plan = plan
     }
@@ -114,6 +119,7 @@ final class RaceDaySession {
         guard !isRunning, !isFinished else { return }
         isRunning = true
         raceStartedAt = Date()
+        onStateChange?()
     }
 
     func updateElapsed(from date: Date) {
@@ -139,6 +145,8 @@ final class RaceDaySession {
 
         if completedLegs.count >= plan.legs.count || !canStartAnotherLap {
             finishRace()
+        } else {
+            onStateChange?()
         }
     }
 
@@ -146,6 +154,7 @@ final class RaceDaySession {
         isRunning = false
         isFinished = true
         elapsedRaceSeconds = min(elapsedRaceSeconds, RaceRules.durationSeconds)
+        onStateChange?()
     }
 
     func reset() {
@@ -154,5 +163,6 @@ final class RaceDaySession {
         isFinished = false
         raceStartedAt = nil
         elapsedRaceSeconds = 0
+        onStateChange?()
     }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var store = AppStore()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -44,6 +45,11 @@ struct ContentView: View {
             }
             .background(Theme.sand.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Backstop for setup edits, which aren't individually persisted.
+            // Race state is already written the moment each lap is logged.
+            if phase != .active { store.save() }
         }
     }
 
@@ -135,7 +141,12 @@ private struct RaceDayEntryView: View {
 
     var body: some View {
         Group {
-            if let session = store.raceSession, let plan = store.plan {
+            if let snapshot = store.resumableSnapshot {
+                // A saved race takes priority over starting a new one, but is
+                // never adopted silently — an abandoned race shouldn't
+                // resurrect itself just because you opened the screen.
+                ResumeRaceCard(snapshot: snapshot, store: store)
+            } else if let session = store.raceSession, let plan = store.plan {
                 RaceDayView(session: session, plan: plan)
             } else {
                 ContentUnavailableView {
@@ -151,6 +162,87 @@ private struct RaceDayEntryView: View {
                 }
                 .background(Theme.sand.ignoresSafeArea())
             }
+        }
+    }
+}
+
+private struct ResumeRaceCard: View {
+    let snapshot: RaceDaySessionSnapshot
+    @Bindable var store: AppStore
+
+    @State private var confirmingDiscard = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("Race in progress", systemImage: "figure.run")
+                        .font(Theme.display(.title2))
+                        .foregroundStyle(Theme.ink)
+
+                    Text("A race was still running when the app closed. Its clock has kept going since then.")
+                        .font(Theme.body(.subheadline))
+                        .foregroundStyle(Theme.inkSoft)
+
+                    VStack(spacing: 8) {
+                        detailRow("Laps logged", "\(snapshot.completedLegs.count)")
+                        if let startedAt = snapshot.raceStartedAt {
+                            detailRow("Started", startedAt.formatted(date: .abbreviated, time: .shortened))
+                            detailRow("Elapsed now", TimeFormatting.clock(min(RaceRules.durationSeconds, Date().timeIntervalSince(startedAt))))
+                        }
+                    }
+                }
+                .themedCard()
+
+                Button {
+                    store.resumeSavedRace()
+                } label: {
+                    Text("Resume race")
+                        .font(Theme.body(.title3, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
+                        .background(Theme.oceanMid, in: RoundedRectangle(cornerRadius: Theme.cardCornerRadius, style: .continuous))
+                }
+                .buttonStyle(.plain)
+
+                Button(role: .destructive) {
+                    confirmingDiscard = true
+                } label: {
+                    Text("Discard it")
+                        .font(Theme.body(.subheadline, weight: .semibold))
+                        .foregroundStyle(Theme.clay)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding()
+        }
+        .background(Theme.sand.ignoresSafeArea())
+        .navigationTitle("Race day")
+        .confirmationDialog(
+            "Discard the saved race?",
+            isPresented: $confirmingDiscard,
+            titleVisibility: .visible
+        ) {
+            Button("Discard \(snapshot.completedLegs.count) logged laps", role: .destructive) {
+                store.discardSavedRace()
+            }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("This can't be undone.")
+        }
+    }
+
+    private func detailRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label)
+                .font(Theme.body(.subheadline))
+                .foregroundStyle(Theme.inkSoft)
+            Spacer()
+            Text(value)
+                .font(Theme.numeric(.subheadline, weight: .bold))
+                .foregroundStyle(Theme.ink)
         }
     }
 }
