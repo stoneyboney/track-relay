@@ -6,6 +6,8 @@ struct RunnerSetupCard: View {
     @Binding var runner: Runner
     let role: RunnerRole
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
@@ -23,10 +25,16 @@ struct RunnerSetupCard: View {
                 .background(Theme.sand, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             Stepper(value: $runner.baseLapSeconds, in: 45...180, step: 0.5) {
-                row(label: "Lap time", value: TimeFormatting.lapSplit(runner.baseLapSeconds))
+                row(
+                    label: "Lap time",
+                    value: TimeFormatting.lapSplit(runner.baseLapSeconds),
+                    paceLapSeconds: runner.baseLapSeconds
+                )
             }
             .tint(role.accent)
 
+            // No pace here: fatigue is a per-lap increment, not a lap duration,
+            // so a per-kilometre rate of it would be meaningless.
             Stepper(value: $runner.fatiguePerExtraLapSeconds, in: 0...15, step: 0.5) {
                 row(label: "Fatigue per extra lap", value: "+\(TimeFormatting.lapSplit(runner.fatiguePerExtraLapSeconds))")
             }
@@ -37,15 +45,48 @@ struct RunnerSetupCard: View {
         .themedCard()
     }
 
-    private func row(label: String, value: String) -> some View {
-        HStack {
-            Text(label)
-                .font(Theme.body(.subheadline))
-                .foregroundStyle(Theme.inkSoft)
-            Spacer()
-            Text(value)
-                .font(Theme.numeric(.subheadline, weight: .bold))
-                .foregroundStyle(role.deep)
+    /// Pass `paceLapSeconds` only for values that are genuine lap durations;
+    /// leave it nil for increments like fatigue.
+    ///
+    /// Side by side normally, but stacked at accessibility type sizes: keeping
+    /// the label and value on one line there squeezes both into a narrow column
+    /// and breaks them mid-token ("5:25/" above "km"), which is harder to read
+    /// than simply stacking.
+    @ViewBuilder
+    private func row(label: String, value: String, paceLapSeconds: Double? = nil) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                rowLabel(label)
+                rowValue(value)
+                if let paceLapSeconds {
+                    PaceLabel(lapSeconds: paceLapSeconds, alignment: .leading)
+                }
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                rowLabel(label)
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    rowValue(value)
+                    if let paceLapSeconds {
+                        PaceLabel(lapSeconds: paceLapSeconds)
+                    }
+                }
+            }
         }
+    }
+
+    private func rowLabel(_ label: String) -> some View {
+        Text(label)
+            .font(Theme.body(.subheadline))
+            .foregroundStyle(Theme.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func rowValue(_ value: String) -> some View {
+        Text(value)
+            .font(Theme.numeric(.subheadline, weight: .bold))
+            .foregroundStyle(role.deep)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
