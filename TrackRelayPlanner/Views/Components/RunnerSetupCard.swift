@@ -24,7 +24,11 @@ struct RunnerSetupCard: View {
                 .padding(.horizontal, 14)
                 .background(Theme.sand, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            Stepper(value: $runner.baseLapSeconds, in: 45...180, step: 0.5) {
+            Stepper(
+                value: $runner.baseLapSeconds,
+                in: RaceRules.lapSecondsRange,
+                step: RaceRules.lapSecondsStep
+            ) {
                 row(
                     label: "Lap time",
                     value: TimeFormatting.lapSplit(runner.baseLapSeconds),
@@ -35,7 +39,11 @@ struct RunnerSetupCard: View {
 
             // No pace here: fatigue is a per-lap increment, not a lap duration,
             // so a per-kilometre rate of it would be meaningless.
-            Stepper(value: $runner.fatiguePerExtraLapSeconds, in: 0...15, step: 0.5) {
+            Stepper(
+                value: $runner.fatiguePerExtraLapSeconds,
+                in: RaceRules.fatigueSecondsRange,
+                step: RaceRules.fatigueSecondsStep
+            ) {
                 row(label: "Fatigue per extra lap", value: "+\(TimeFormatting.lapSplit(runner.fatiguePerExtraLapSeconds))")
             }
             .tint(role.accent)

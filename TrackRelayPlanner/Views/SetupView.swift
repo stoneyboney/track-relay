@@ -48,8 +48,8 @@ struct SetupView: View {
 
             Stepper(
                 value: $store.exchangePenaltySeconds,
-                in: 0...5,
-                step: 0.5
+                in: RaceRules.exchangePenaltyRange,
+                step: RaceRules.exchangePenaltyStep
             ) {
                 HStack {
                     Text("Exchange penalty")

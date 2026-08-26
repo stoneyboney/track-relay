@@ -23,4 +23,31 @@ enum RaceRules {
     /// this is the true upper bound rather than a guess — and it guarantees
     /// the sequence builders terminate even for degenerate inputs.
     static let maxPlannedLaps = Int(durationSeconds / minimumLapSeconds)
+
+    // MARK: - Editable ranges
+    //
+    // The controls that edit these values read their bounds from here rather
+    // than carrying their own literals. A stepper limited to 45...180 s once
+    // shipped alongside a 259 s default, which made that runner's lap time
+    // impossible to change; deriving the range from the same constants the
+    // model clamps to means the UI can always reach any value the engine
+    // accepts.
+
+    /// Lap times selectable in the UI — deliberately identical to the range
+    /// the model clamps to.
+    static var lapSecondsRange: ClosedRange<Double> { minimumLapSeconds...maximumLapSeconds }
+
+    /// Whole seconds: the range spans nearly 15 minutes, so a finer step would
+    /// take an impractical number of taps to cross.
+    static let lapSecondsStep: Double = 1
+
+    /// Fatigue and exchange penalty are per-lap increments rather than lap
+    /// durations, so they keep their own tighter ranges — but they live here
+    /// too, so every editable bound is in one place and testable against the
+    /// values the app actually ships with.
+    static let fatigueSecondsRange: ClosedRange<Double> = 0...15
+    static let fatigueSecondsStep: Double = 0.5
+
+    static let exchangePenaltyRange: ClosedRange<Double> = 0...5
+    static let exchangePenaltyStep: Double = 0.5
 }
