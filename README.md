@@ -9,6 +9,33 @@ iOS app for planning and running a **2-person track relay**: **10,000 seconds** 
 - **Solo baseline** — every projection shows a "+N vs solo" delta against a stored reference result (63 laps, 2025-08-30)
 - **Race plan** — full lap-by-lap timeline with projected splits
 - **Race day** — huge glanceable current-runner/lap display, an ahead/behind-plan indicator, a full-width banner when a lap won't fit in the time left, a hold-to-confirm end-race control (so a mistap can't end the race), and the screen stays awake while the race is running
+- **Crash-safe race** — an in-progress race survives an app kill; setup survives between launches
+
+## Surviving an interrupted race
+
+The race lasts 2 h 46 m on a phone, outdoors, so a crash or an accidental swipe-to-kill must not lose it.
+
+- Every logged lap is written to disk the moment it happens, not at some later checkpoint.
+- **Elapsed time is recomputed from a stored wall-clock start date, never from a counter.** Time that passes while the app is suspended or terminated still counts against the 10,000 s — the race clock doesn't pause because the app died.
+- A race whose 10,000 s ran out while the app was closed restores as *finished*, with the laps that were actually logged, rather than resuming an expired race.
+- On relaunch, the Race day screen offers **Resume** or **Discard** — a saved race is never silently restored, because an abandoned race shouldn't resurrect itself. Discarding asks for confirmation and names how many laps it will throw away.
+- Setup (paces, fatigue, exchange penalty, chosen strategy) persists too, and a relaunch restores it rather than re-running the optimizer over a deliberate choice.
+
+Snapshots are JSON under Application Support (`race-session.json`, `app-settings.json`). They're versioned; an unreadable or unknown-schema file degrades to a fresh start instead of half-restoring.
+
+## How "Find best strategy" searches
+
+It brute-forces fixed-block patterns and compares them against alternating and the greedy heuristic. The per-runner block bound is **derived from the race** — you can't use more consecutive laps than fit in 10,000 s at that pace — rather than hardcoded, with a named safety cap so a pathological pace can't derive an enormous search.
+
+This matters at real paces. With a 2:10/lap run against a 4:19/lap walk, long blocks for the faster runner dominate and the optimum is a **13-lap block**; an earlier hardcoded `1...6` search returned 6 — its own boundary — and cost two laps. If a winning pattern ever lands on the edge of the searched range, the UI says so instead of presenting it as a confident optimum.
+
+Cost at those paces: 2280 combinations, ~48 ms optimized. The search is deliberately exhaustive rather than pruning "obviously bad" long blocks for the slower runner, because fatigue doesn't guarantee the monotonicity such pruning would assume.
+
+Note the distinction in the picker: **"Fastest overall (greedy)"** is a one-lap-lookahead heuristic, not the optimizer. When paces are far apart it can degenerate into never handing off at all — it's kept as a comparison point, and **Find best strategy** is what finds the actual best plan.
+
+## Input validation
+
+Lap times, fatigue, and exchange penalty are clamped to a workable range in the model, so the engine can't divide by zero, hang, or let a runner speed up forever — this matters most when restoring a snapshot, where nobody is watching. Clamping is never silent: the UI shows what was entered alongside what's actually being used.
 
 ## Design
 
@@ -79,6 +106,34 @@ xcodebuild build -scheme TrackRelayPlanner \
 xcodebuild test -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
+
+55 tests across 10 suites. The ones worth knowing about:
+
+| Suite | Guards |
+|---|---|
+| `RaceSimulatorTests` | clock cutoff, partial laps, exchange penalty |
+| `StrategyBuilderTests` | hand-checked lap counts, stint sensitivity |
+| `OptimizerSearchRangeTests` | optimum can exceed the old cap; derived bounds; boundary flagging; search stays interactive |
+| `RaceDaySessionTests` | next-lap/next-runner resolution, ahead/behind-plan math |
+| `RaceDaySessionPersistenceTests` | save→restore round-trips, wall-clock rebuild across suspension, expired-race handling |
+| `AppStorePersistenceTests` | settings survive relaunch, each lap persisted immediately, resume vs. discard |
+| `SoloBaselineRealityTests` | the model still reproduces the real 63-lap result |
+| `ValidationTests` | clamping, issue reporting, engine stays bounded on garbage input |
+
+## Does the model match reality?
+
+The simulator is checked against a race that actually happened: **63 officially completed laps solo in 10,000 s on 2025-08-30**, averaging ~2:39/lap with a fade from roughly 2:26 early to 2:42 late. Modelling one runner taking every lap (so fatigue accumulates and never resets at a handoff):
+
+| Assumption | Projected laps |
+|---|---|
+| Documented fade, 2:26 → 2:42 | **64** |
+| 2:26 start, 0.35 s/lap fade | **63** |
+| 2:28 start, 0.30 s/lap fade | **63** |
+| Even 2:39/lap, no fade | 62 |
+
+Within one lap of the real result using the documented pacing, and exactly right under nearby assumptions — the real outcome sits inside the model's plausible range rather than needing contrived inputs. Locked in by `SoloBaselineRealityTests`, so a future change to the engine that breaks this fails the build.
+
+The model deliberately keeps two things the simpler `design/relay-strategy_3.jsx` calculator ignores: **fatigue per consecutive lap** (reset when a runner comes off the track) and an **exchange penalty** per handoff.
 
 ## Race rules (built in)
 
