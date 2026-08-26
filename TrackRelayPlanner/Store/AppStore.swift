@@ -3,10 +3,26 @@ import Observation
 
 @Observable
 final class AppStore {
-    var runnerA = Runner(name: "You", baseLapSeconds: 130, fatiguePerExtraLapSeconds: 1.5)
-    var runnerB = Runner(name: "Wife", baseLapSeconds: 259, fatiguePerExtraLapSeconds: 1)
+    /// Base pace is seconds per **400 m**, not per counted lap — see
+    /// `Runner.baseLapSeconds`. 130 s is a 2:10 target lap; the counted-lap
+    /// time the engine derives from it depends on the lane.
+    var runnerA = Runner(
+        name: "You",
+        baseLapSeconds: 130,
+        fatiguePerExtraLapSeconds: 0.3,
+        durabilityCurve: .linearFit2025
+    )
+
+    /// No durability curve, deliberately. She covers ~4 km across the whole
+    /// race against a recent 5 k walk in 54:00, so endurance is not her
+    /// limiter and a running fade curve would invent a constraint she does not
+    /// have. Her plausible limiter is the opposite one — cooling and
+    /// stiffening while standing between laps — which is not modelled yet.
+    var runnerB = Runner(name: "Wife", baseLapSeconds: 259, fatiguePerExtraLapSeconds: 0)
+
     var startingRunnerID: UUID?
     var exchangePenaltySeconds: Double = 2
+    var metersPerCountedLap: Double = Physiology.defaultMetersPerCountedLap
     var strategyKind: StrategyKind = .optimized
     var blockSizeA: Int = 2
     var blockSizeB: Int = 2
@@ -37,6 +53,7 @@ final class AppStore {
             runnerB = saved.runnerB
             startingRunnerID = saved.startingRunnerID
             exchangePenaltySeconds = saved.exchangePenaltySeconds
+            metersPerCountedLap = saved.metersPerCountedLap
             strategyKind = saved.strategyKind
             blockSizeA = saved.blockSizeA
             blockSizeB = saved.blockSizeB
@@ -56,6 +73,15 @@ final class AppStore {
         startingRunnerID ?? runnerA.id
     }
 
+    /// Race-level parameters assembled from the individually-edited settings.
+    /// `restartSeconds` stays 0 until there is data to fit it from.
+    var conditions: RaceConditions {
+        RaceConditions(
+            exchange: ExchangeCost(handoffSeconds: exchangePenaltySeconds),
+            metersPerCountedLap: metersPerCountedLap
+        )
+    }
+
     // MARK: - Persistence
 
     var snapshot: AppStoreSnapshot {
@@ -64,6 +90,7 @@ final class AppStore {
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
             exchangePenaltySeconds: exchangePenaltySeconds,
+            metersPerCountedLap: metersPerCountedLap,
             strategyKind: strategyKind,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB
@@ -109,7 +136,7 @@ final class AppStore {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: effectiveStartingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             strategy: strategyKind,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB
@@ -121,7 +148,7 @@ final class AppStore {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: effectiveStartingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds
+            conditions: conditions
         )
         strategyKind = optimized.strategy
         blockSizeA = optimized.blockSizeA
@@ -133,7 +160,7 @@ final class AppStore {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: effectiveStartingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             strategyKind: optimized.strategy,
             blockSizeA: optimized.blockSizeA,
             blockSizeB: optimized.blockSizeB,
@@ -146,7 +173,7 @@ final class AppStore {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: effectiveStartingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             strategy: strategyKind,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB
@@ -155,7 +182,7 @@ final class AppStore {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: effectiveStartingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             lapRunnerIDs: sequence
         )
     }

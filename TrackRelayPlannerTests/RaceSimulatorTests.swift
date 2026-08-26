@@ -13,7 +13,7 @@ final class RaceSimulatorTests: XCTestCase {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: runnerA.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             lapRunnerIDs: sequence
         )
 
@@ -28,7 +28,7 @@ final class RaceSimulatorTests: XCTestCase {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: runnerA.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             lapRunnerIDs: sequence
         )
         XCTAssertEqual(result.totalLaps, 166)
@@ -40,14 +40,14 @@ final class RaceSimulatorTests: XCTestCase {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: runnerA.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             lapRunnerIDs: sequence
         )
         let withPenalty = RaceSimulator.simulate(
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: runnerA.id,
-            exchangePenaltySeconds: 2,
+            conditions: .test(penalty: 2),
             lapRunnerIDs: alternatingIDs(count: 200)
         )
         XCTAssertLessThanOrEqual(withPenalty.totalLaps, noPenalty.totalLaps)
@@ -58,7 +58,7 @@ final class RaceSimulatorTests: XCTestCase {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: runnerA.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             strategy: .alternateEveryLap,
             blockSizeA: 1,
             blockSizeB: 1
@@ -67,7 +67,7 @@ final class RaceSimulatorTests: XCTestCase {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: runnerA.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             lapRunnerIDs: sequence
         )
 

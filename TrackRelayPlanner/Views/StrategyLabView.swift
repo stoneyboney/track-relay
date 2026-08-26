@@ -102,7 +102,7 @@ struct StrategyLabView: View {
                 runnerA: plan.runnerA,
                 runnerB: plan.runnerB,
                 startingRunnerID: plan.startingRunnerID,
-                exchangePenaltySeconds: plan.exchangePenaltySeconds,
+                conditions: plan.conditions,
                 lapRunnerIDs: plan.legs.map(\.runnerID)
             )
         } ?? store.previewSimulation()
@@ -170,7 +170,7 @@ struct StrategyLabView: View {
             runnerA: store.runnerA,
             runnerB: store.runnerB,
             startingRunnerID: store.effectiveStartingRunnerID,
-            exchangePenaltySeconds: store.exchangePenaltySeconds,
+            conditions: store.conditions,
             blockSizeB: store.blockSizeB,
             stintRange: sensitivityRange
         )

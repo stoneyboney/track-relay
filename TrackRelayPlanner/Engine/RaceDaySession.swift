@@ -84,9 +84,15 @@ final class RaceDaySession {
         } else {
             consecutive = 1
         }
-        let split = runner.lapTime(consecutiveLap: consecutive)
+        let split = runner.lapTime(
+            consecutiveLap: consecutive,
+            accumulatedRunningSeconds: completedLegs
+                .filter { $0.runnerID == runner.id }
+                .reduce(0) { $0 + $1.splitSeconds },
+            conditions: plan.conditions
+        )
         let switching = completedLegs.last != nil && completedLegs.last?.runnerID != nextPlannedLeg.runnerID
-        return split + (switching ? plan.exchangePenaltySeconds : 0)
+        return split + (switching ? plan.conditions.exchange.totalSeconds : 0)
     }
 
     var canStartAnotherLap: Bool {

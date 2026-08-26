@@ -25,7 +25,11 @@ final class ValidationTests: XCTestCase {
         let speedingUp = Runner(name: "Reverse", baseLapSeconds: 130, fatiguePerExtraLapSeconds: -5)
         XCTAssertEqual(speedingUp.effectiveFatiguePerExtraLapSeconds, 0)
         // Without clamping this runner would get faster every lap, forever.
-        XCTAssertEqual(speedingUp.lapTime(consecutiveLap: 50), 130, accuracy: 0.001)
+        XCTAssertEqual(
+            speedingUp.lapTime(consecutiveLap: 50, accumulatedRunningSeconds: 0, conditions: .test()),
+            130,
+            accuracy: 0.001
+        )
     }
 
     func testNegativeExchangePenaltyIsClampedToZero() {
@@ -71,7 +75,7 @@ final class ValidationTests: XCTestCase {
             runnerA: broken,
             runnerB: partner,
             startingRunnerID: broken.id,
-            exchangePenaltySeconds: -5,
+            conditions: .test(penalty: -5),
             strategy: .fixedBlocks,
             blockSizeA: 3,
             blockSizeB: 1
@@ -80,7 +84,7 @@ final class ValidationTests: XCTestCase {
             runnerA: broken,
             runnerB: partner,
             startingRunnerID: broken.id,
-            exchangePenaltySeconds: -5,
+            conditions: .test(penalty: -5),
             lapRunnerIDs: sequence
         )
 
@@ -96,7 +100,7 @@ final class ValidationTests: XCTestCase {
             runnerA: broken,
             runnerB: other(),
             startingRunnerID: broken.id,
-            exchangePenaltySeconds: -1
+            conditions: .test(penalty: -1)
         )
 
         XCTAssertGreaterThan(optimized.result.totalLaps, 0)

@@ -13,7 +13,7 @@ import Foundation
 /// Bumped when a snapshot's shape changes incompatibly. Unknown versions are
 /// treated as "nothing saved" so an old file can never half-restore.
 enum SnapshotSchema {
-    static let current = 1
+    static let current = 2
 }
 
 struct RaceDaySessionSnapshot: Codable, Equatable {
@@ -48,6 +48,7 @@ struct AppStoreSnapshot: Codable, Equatable {
     var runnerB: Runner
     var startingRunnerID: UUID?
     var exchangePenaltySeconds: Double
+    var metersPerCountedLap: Double
     var strategyKind: StrategyKind
     var blockSizeA: Int
     var blockSizeB: Int

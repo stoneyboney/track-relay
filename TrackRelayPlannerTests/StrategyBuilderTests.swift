@@ -13,7 +13,7 @@ final class StrategyBuilderTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             strategy: .fixedBlocks,
             blockSizeA: 6,
             blockSizeB: 1
@@ -22,7 +22,7 @@ final class StrategyBuilderTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             lapRunnerIDs: sequence
         )
 
@@ -37,7 +37,7 @@ final class StrategyBuilderTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             blockSizeB: 1
         )
 
@@ -54,7 +54,7 @@ final class StrategyBuilderTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: 0,
+            conditions: .test(penalty: 0),
             blockSizeB: 1,
             stintRange: 2...4
         )
@@ -70,7 +70,7 @@ final class StrategyBuilderTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: 2,
+            conditions: .test(penalty: 2),
             blockSizeB: 1
         )
 

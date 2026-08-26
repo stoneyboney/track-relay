@@ -46,7 +46,10 @@ struct RelayPlan: Identifiable, Codable, Equatable {
     var runnerA: Runner
     var runnerB: Runner
     var startingRunnerID: UUID
-    var exchangePenaltySeconds: Double
+    /// Race-level parameters this plan was built under. Stored in full so a
+    /// race resumed days later is re-simulated against the same lane and
+    /// exchange costs it was planned with.
+    var conditions: RaceConditions
     var strategyKind: StrategyKind
     var blockSizeA: Int
     var blockSizeB: Int

@@ -6,14 +6,14 @@ enum RaceSimulator {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double,
+        conditions: RaceConditions,
         lapRunnerIDs: [UUID]
     ) -> RaceSimulationResult {
         simulateProgressive(
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             completedLegs: [],
             pendingLapRunnerIDs: lapRunnerIDs
         )
@@ -24,19 +24,27 @@ enum RaceSimulator {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double,
+        conditions: RaceConditions,
         completedLegs: [LapLeg],
         pendingLapRunnerIDs: [UUID]
     ) -> RaceSimulationResult {
-        // Clamp once at the boundary: a negative penalty would hand time back
-        // on every exchange. Runner paces are clamped by `Runner.lapTime`.
-        let exchangePenaltySeconds = RaceRules.effectiveExchangePenalty(exchangePenaltySeconds)
         let runners = [runnerA, runnerB]
+        let availableSeconds = conditions.availableSeconds
         var elapsed = completedLegs.last?.cumulativeSeconds ?? 0
         var legs = completedLegs
         var consecutiveByRunner: [UUID: Int] = [:]
+
+        // Cumulative durability decay is a function of each runner's own
+        // running time across the whole race, so resuming mid-race has to
+        // recover how much running each of them has already done — not just
+        // how deep into the current stint they are.
+        var runningSecondsByRunner: [UUID: Double] = [:]
         for runner in runners {
             consecutiveByRunner[runner.id] = 0
+            runningSecondsByRunner[runner.id] = 0
+        }
+        for leg in completedLegs {
+            runningSecondsByRunner[leg.runnerID, default: 0] += leg.splitSeconds
         }
 
         if let last = completedLegs.last {
@@ -61,13 +69,17 @@ enum RaceSimulator {
             }
 
             guard let runner = runners.first(where: { $0.id == runnerID }) else { continue }
-            let split = runner.lapTime(consecutiveLap: consecutive)
+            let split = runner.lapTime(
+                consecutiveLap: consecutive,
+                accumulatedRunningSeconds: runningSecondsByRunner[runnerID] ?? 0,
+                conditions: conditions
+            )
 
             let switching = previousRunnerID != nil && previousRunnerID != runnerID
-            let exchangePenalty = switching ? exchangePenaltySeconds : 0
+            let exchangePenalty = switching ? conditions.exchange.totalSeconds : 0
 
             // A lap only counts if the full lap (and exchange) finishes before the clock hits 10,000 s.
-            if elapsed + split + exchangePenalty > RaceRules.durationSeconds {
+            if elapsed + split + exchangePenalty > availableSeconds {
                 break
             }
 
@@ -82,6 +94,10 @@ enum RaceSimulator {
             )
             legs.append(leg)
 
+            // Only running time accrues here. Time spent standing at the
+            // exchange deliberately does not count toward durability decay.
+            runningSecondsByRunner[runnerID, default: 0] += split
+
             for id in consecutiveByRunner.keys {
                 if id == runnerID {
                     consecutiveByRunner[id] = consecutive
@@ -93,7 +109,7 @@ enum RaceSimulator {
             previousRunnerID = runnerID
         }
 
-        let secondsRemaining = max(0, RaceRules.durationSeconds - elapsed)
+        let secondsRemaining = max(0, availableSeconds - elapsed)
         let nextRunnerID = pendingLapRunnerIDs.dropFirst(max(0, legs.count - completedLegs.count)).first
             ?? legs.last.map { last in
                 runners.first { $0.id != last.runnerID }?.id ?? last.runnerID
@@ -110,11 +126,15 @@ enum RaceSimulator {
             } else {
                 consecutive = 1
             }
-            let split = runner.lapTime(consecutiveLap: consecutive)
+            let split = runner.lapTime(
+                consecutiveLap: consecutive,
+                accumulatedRunningSeconds: runningSecondsByRunner[nextRunnerID] ?? 0,
+                conditions: conditions
+            )
             let switching = legs.last?.runnerID != nil && legs.last?.runnerID != nextRunnerID
-            let exchangePenalty = switching ? exchangePenaltySeconds : 0
+            let exchangePenalty = switching ? conditions.exchange.totalSeconds : 0
             nextLapTime = split + exchangePenalty
-            canStart = elapsed + split + exchangePenalty <= RaceRules.durationSeconds
+            canStart = elapsed + split + exchangePenalty <= availableSeconds
         }
 
         return RaceSimulationResult(
@@ -132,11 +152,11 @@ enum RaceSimulator {
     /// Length of the runner's current unbroken streak of laps, counting back
     /// from the end of `legs`.
     ///
-    /// Fatigue is modelled per *consecutive* lap and resets whenever a runner
-    /// comes off the track, so resuming mid-race — or looking ahead to the next
-    /// lap — has to recover how deep into their current stint they already are.
-    /// Without this, a runner six laps into a block would be priced as if they
-    /// were fresh.
+    /// The *within-stint* fatigue term resets whenever a runner comes off the
+    /// track, so resuming mid-race — or looking ahead to the next lap — has to
+    /// recover how deep into their current stint they already are. Note this
+    /// governs only the small term; cumulative durability decay is tracked
+    /// separately and does not reset here.
     static func countTrailingLaps(for runnerID: UUID, in legs: [LapLeg]) -> Int {
         var count = 0
         for leg in legs.reversed() {
