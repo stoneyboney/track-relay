@@ -117,10 +117,11 @@ private struct LapRow: View {
                 }
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: 2) {
                 Text(TimeFormatting.lapSplit(leg.splitSeconds))
                     .font(Theme.numeric(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.ink)
+                PaceLabel(lapSeconds: leg.splitSeconds)
                 Text(TimeFormatting.clock(leg.cumulativeSeconds))
                     .font(Theme.numeric(.caption))
                     .foregroundStyle(Theme.driftwood)

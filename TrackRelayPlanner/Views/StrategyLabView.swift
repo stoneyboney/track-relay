@@ -134,8 +134,18 @@ struct StrategyLabView: View {
             if let plan = store.plan {
                 Divider()
                 HStack(spacing: 16) {
-                    StrategyStatTile(label: plan.runnerA.name, value: "\(share(for: plan.runnerA.id, in: plan)) laps", role: .you)
-                    StrategyStatTile(label: plan.runnerB.name, value: "\(share(for: plan.runnerB.id, in: plan)) laps", role: .wife)
+                    StrategyStatTile(
+                        label: plan.runnerA.name,
+                        value: "\(share(for: plan.runnerA.id, in: plan)) laps",
+                        role: .you,
+                        paceLapSeconds: plan.runnerA.baseLapSeconds
+                    )
+                    StrategyStatTile(
+                        label: plan.runnerB.name,
+                        value: "\(share(for: plan.runnerB.id, in: plan)) laps",
+                        role: .wife,
+                        paceLapSeconds: plan.runnerB.baseLapSeconds
+                    )
                 }
             }
         }
@@ -229,14 +239,24 @@ private struct StrategyStatTile: View {
     let value: String
     let role: RunnerRole
 
+    /// Set only on the per-runner tiles, where showing that runner's pace makes
+    /// the assumption behind the projection visible. Nil on totals like
+    /// distance or time remaining, which aren't lap durations.
+    var paceLapSeconds: Double?
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(label)
                 .font(Theme.body(.caption, weight: .bold))
                 .foregroundStyle(role.deep)
+                .fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .font(Theme.numeric(.body, weight: .bold))
                 .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let paceLapSeconds {
+                PaceLabel(lapSeconds: paceLapSeconds, alignment: .leading)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)

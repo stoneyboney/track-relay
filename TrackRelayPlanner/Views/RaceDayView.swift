@@ -239,9 +239,20 @@ struct RaceDayView: View {
                 .font(Theme.body(.body, weight: .medium))
                 .foregroundStyle(Theme.ink)
             if let last = session.completedLegs.last {
-                Text("Last split: \(TimeFormatting.lapSplit(last.splitSeconds)) at \(TimeFormatting.clock(last.cumulativeSeconds))")
+                // Pace earns its place here — "was that lap on pace?" is the
+                // question mid-race — but only in this bottom card. The hero
+                // block above is deliberately huge and glanceable, and the
+                // "need X for a counted lap" line is split *plus* the exchange
+                // penalty, so its pace equivalent wouldn't be a running pace.
+                Text("Last split: \(TimeFormatting.lapSplit(last.splitSeconds)) · \(TimeFormatting.pacePerKilometre(lapSeconds: last.splitSeconds)) at \(TimeFormatting.clock(last.cumulativeSeconds))")
                     .font(Theme.numeric(.footnote))
                     .foregroundStyle(Theme.driftwood)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(
+                        "Last split \(TimeFormatting.lapSplit(last.splitSeconds)), "
+                        + "\(TimeFormatting.pacePerKilometreAccessibilityLabel(lapSeconds: last.splitSeconds)), "
+                        + "at \(TimeFormatting.clock(last.cumulativeSeconds))"
+                    )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
