@@ -54,10 +54,10 @@ Retheme with a Lilo & Stitch–inspired palette — ocean for you, hibiscus for 
 ## Open in Xcode
 
 1. Accept the Xcode license if needed: `sudo xcodebuild -license`
-2. Generate the app icon (first time or after a clean checkout):
+2. **Generate the project and app icon.** `TrackRelayPlanner.xcodeproj/project.pbxproj` is not in git — it's fully generated, and it carries a local signing team — so a fresh clone has to build it first:
 
    ```bash
-   python3 scripts/generate_app_icon.py
+   python3 scripts/generate_xcode_project.py    # also runs the icon script
    ```
 
 3. Open the project (from the repo root):
@@ -72,6 +72,21 @@ Retheme with a Lilo & Stitch–inspired palette — ocean for you, hibiscus for 
 ## Run on a physical device
 
 1. In Xcode: **Settings → Accounts**, sign in with your Apple ID, then select that team under the target's **Signing & Capabilities**.
+
+   **Then record the team ID so it survives regeneration.** `project.pbxproj` is generated from scratch, so a team picked in Xcode is wiped the next time you run `generate_xcode_project.py`, and the following device build fails with *"requires a development team"*. Write it to a gitignored file at the repo root instead:
+
+   ```bash
+   echo "YOURTEAMID" > .development-team    # or export DEVELOPMENT_TEAM=YOURTEAMID
+   ```
+
+   Find your team ID with — it's the `OU=` value:
+
+   ```bash
+   security find-identity -v -p codesigning
+   security find-certificate -c "Apple Development: you@example.com" -p \
+     | openssl x509 -noout -subject
+   ```
+
 2. On the device: **Settings → Privacy & Security → Developer Mode** → turn on, then restart and confirm.
 3. The first install is blocked until you trust the certificate: **Settings → General → VPN & Device Management**, tap your Apple ID's developer profile, tap **Trust**.
 4. From Xcode, pick the device as the run destination and hit Run — or from the command line:
@@ -88,13 +103,13 @@ Retheme with a Lilo & Stitch–inspired palette — ocean for you, hibiscus for 
 
 ## Regenerate Xcode project
 
-If you add Swift files:
+Required after adding or renaming Swift files — new files are otherwise silently excluded from the build:
 
 ```bash
 python3 scripts/generate_xcode_project.py
 ```
 
-New files are otherwise silently excluded from the build.
+The resulting `project.pbxproj` is **not tracked in git**. It's derived entirely from the files on disk, and it embeds whatever signing team you've configured, so keeping it out of the repo avoids both merge noise and publishing a personal Team ID.
 
 ## Regenerate the app icon
 

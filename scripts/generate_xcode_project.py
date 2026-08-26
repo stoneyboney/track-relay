@@ -2,12 +2,41 @@
 """Generate TrackRelayPlanner.xcodeproj for the iOS MVP."""
 
 from pathlib import Path
+import os
 import subprocess
 import sys
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_DIR = ROOT / "TrackRelayPlanner"
+
+
+def development_team() -> str:
+    """Apple Developer Team ID to sign with, or "" for simulator-only builds.
+
+    This file is regenerated from scratch, so a team selected in Xcode's
+    Signing & Capabilities editor is wiped on the next run -- and the next
+    device build then fails with "requires a development team". Read it from
+    the environment or a gitignored file instead, so it survives regeneration
+    without committing a personal team ID to the repo.
+
+    Find yours with:
+        security find-identity -v -p codesigning
+        security find-certificate -c "<identity name>" -p | openssl x509 -noout -subject
+    and use the OU= value.
+    """
+    from_env = os.environ.get("DEVELOPMENT_TEAM", "").strip()
+    if from_env:
+        return from_env
+
+    team_file = ROOT / ".development-team"
+    if team_file.exists():
+        return team_file.read_text(encoding="utf-8").strip()
+
+    return ""
+
+
+DEVELOPMENT_TEAM = development_team()
 TEST_DIR = ROOT / "TrackRelayPlannerTests"
 PROJECT_DIR = ROOT / "TrackRelayPlanner.xcodeproj"
 
@@ -345,7 +374,7 @@ pbxproj = f"""// !$*UTF8*$!
 \t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 \t\t\t\tCODE_SIGN_STYLE = Automatic;
 \t\t\t\tCURRENT_PROJECT_VERSION = 1;
-\t\t\t\tDEVELOPMENT_TEAM = "";
+\t\t\t\tDEVELOPMENT_TEAM = "{DEVELOPMENT_TEAM}";
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
 \t\t\t\tINFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 \t\t\t\tINFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -369,7 +398,7 @@ pbxproj = f"""// !$*UTF8*$!
 \t\t\t\tASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 \t\t\t\tCODE_SIGN_STYLE = Automatic;
 \t\t\t\tCURRENT_PROJECT_VERSION = 1;
-\t\t\t\tDEVELOPMENT_TEAM = "";
+\t\t\t\tDEVELOPMENT_TEAM = "{DEVELOPMENT_TEAM}";
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
 \t\t\t\tINFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 \t\t\t\tINFOPLIST_KEY_UILaunchScreen_Generation = YES;
