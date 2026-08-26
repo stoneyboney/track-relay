@@ -136,7 +136,7 @@ private struct LapRow: View {
                 Text(TimeFormatting.lapSplit(leg.splitSeconds))
                     .font(Theme.numeric(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                PaceLabel(lapSeconds: leg.splitSeconds)
+                PaceLabel(lapSeconds: leg.splitSeconds, metersPerLap: plan.conditions.metersPerCountedLap)
                 Text(TimeFormatting.clock(leg.cumulativeSeconds))
                     .font(Theme.numeric(.caption))
                     .foregroundStyle(Theme.driftwood)

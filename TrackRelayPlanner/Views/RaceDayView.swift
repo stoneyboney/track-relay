@@ -328,13 +328,13 @@ struct RaceDayView: View {
                 // block above is deliberately huge and glanceable, and the
                 // "need X for a counted lap" line is split *plus* the exchange
                 // penalty, so its pace equivalent wouldn't be a running pace.
-                Text("Last split: \(TimeFormatting.lapSplit(last.splitSeconds)) · \(TimeFormatting.pacePerKilometre(lapSeconds: last.splitSeconds)) at \(TimeFormatting.clock(last.cumulativeSeconds))")
+                Text("Last split: \(TimeFormatting.lapSplit(last.splitSeconds)) · \(plan.pace(for: last)) at \(TimeFormatting.clock(last.cumulativeSeconds))")
                     .font(Theme.numeric(.footnote))
                     .foregroundStyle(Theme.driftwood)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(
                         "Last split \(TimeFormatting.lapSplit(last.splitSeconds)), "
-                        + "\(TimeFormatting.pacePerKilometreAccessibilityLabel(lapSeconds: last.splitSeconds)), "
+                        + "\(plan.paceAccessibilityLabel(for: last)), "
                         + "at \(TimeFormatting.clock(last.cumulativeSeconds))"
                     )
             }

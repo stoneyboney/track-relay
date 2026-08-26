@@ -68,6 +68,29 @@ struct RelayPlan: Identifiable, Codable, Equatable {
     func otherRunner(than id: UUID) -> Runner? {
         runners.first { $0.id != id }
     }
+
+    /// Pace to show beside a lap split.
+    ///
+    /// `LapLeg.splitSeconds` is the time for a **counted lap**, which covers
+    /// `conditions.metersPerCountedLap` — not the nominal 400 m a pace is
+    /// entered in. Dividing it by 400 m reports a pace ~7% slower than the
+    /// runner actually ran, and made Team setup and Race plan disagree about
+    /// the same runner at the same effort. Views call this rather than the
+    /// formatter directly, so the conversion lives in one place that knows
+    /// which distance a split belongs to.
+    func pace(for leg: LapLeg) -> String {
+        TimeFormatting.pacePerKilometre(
+            lapSeconds: leg.splitSeconds,
+            metersPerLap: conditions.metersPerCountedLap
+        )
+    }
+
+    func paceAccessibilityLabel(for leg: LapLeg) -> String {
+        TimeFormatting.pacePerKilometreAccessibilityLabel(
+            lapSeconds: leg.splitSeconds,
+            metersPerLap: conditions.metersPerCountedLap
+        )
+    }
 }
 
 struct RaceSimulationResult: Equatable {
