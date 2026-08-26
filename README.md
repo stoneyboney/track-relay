@@ -4,7 +4,7 @@ iOS app for planning and running a **2-person track relay**: **10,000 seconds** 
 
 ## Features
 
-- **Team setup** — lap times, fatigue per extra lap, exchange penalty, starting runner
+- **Team setup** — lap times (with the equivalent `MM:SS/km` pace shown alongside), fatigue per extra lap, exchange penalty, starting runner
 - **Strategy lab** — alternate every lap, fixed blocks, or "Fastest overall" (a greedy pattern); **Find best strategy** brute-forces block sizes for the actual best plan; a stint-length sensitivity chart shows how total laps change as your stint length varies
 - **Solo baseline** — every projection shows a "+N vs solo" delta against a stored reference result (63 laps, 2025-08-30)
 - **Race plan** — full lap-by-lap timeline with projected splits
@@ -32,6 +32,16 @@ This matters at real paces. With a 2:10/lap run against a 4:19/lap walk, long bl
 Cost at those paces: 2280 combinations, ~48 ms optimized. The search is deliberately exhaustive rather than pruning "obviously bad" long blocks for the slower runner, because fatigue doesn't guarantee the monotonicity such pruning would assume.
 
 Note the distinction in the picker: **"Fastest overall (greedy)"** is a one-lap-lookahead heuristic, not the optimizer. When paces are far apart it can degenerate into never handing off at all — it's kept as a comparison point, and **Find best strategy** is what finds the actual best plan.
+
+## Pace display
+
+Lap times are stored, entered, and simulated in **seconds per 400 m lap** — that stays the single source of truth. Alongside each one, the app shows the equivalent **pace in `MM:SS/km`**, because that's how runners actually read effort. A 130 s lap shows `5:25/km`; a 259 s walking lap shows `10:48/km`.
+
+The conversion lives in one place, `TimeFormatting.pacePerKilometre`, and the lap-to-kilometre multiplier is derived from `RaceRules.lapMeters` rather than hardcoded to 2.5.
+
+It is **derived display only — never an input**. 325 s and 326 s both render as `5:25/km`, so an editable pace field would silently change the stored lap time on round-trip.
+
+Pace appears only next to genuine lap durations. Fatigue per extra lap and the exchange penalty use the same seconds formatter but are *increments*, not laps, so they show no pace. Race day shows it on "Last split" only: the hero block stays uncluttered, and "Need N s for a counted lap" is the split *plus* the exchange penalty, so a pace figure there would understate the pace you actually need to run.
 
 ## Input validation
 
@@ -107,7 +117,7 @@ xcodebuild test -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-55 tests across 10 suites. The ones worth knowing about:
+72 tests across 11 suites. The ones worth knowing about:
 
 | Suite | Guards |
 |---|---|
@@ -119,6 +129,7 @@ xcodebuild test -scheme TrackRelayPlanner \
 | `AppStorePersistenceTests` | settings survive relaunch, each lap persisted immediately, resume vs. discard |
 | `SoloBaselineRealityTests` | the model still reproduces the real 63-lap result |
 | `ValidationTests` | clamping, issue reporting, engine stays bounded on garbage input |
+| `PaceFormattingTests` | pace conversion, zero-padding, rounding carry, invalid input, derived multiplier |
 
 ## Does the model match reality?
 
