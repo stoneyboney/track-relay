@@ -23,6 +23,7 @@ final class AppStore {
     var startingRunnerID: UUID?
     var exchangePenaltySeconds: Double = 2
     var metersPerCountedLap: Double = Physiology.defaultMetersPerCountedLap
+    var fuelPlan: FuelPlan = .default
     var strategyKind: StrategyKind = .optimized
     var blockSizeA: Int = 2
     var blockSizeB: Int = 2
@@ -54,6 +55,7 @@ final class AppStore {
             startingRunnerID = saved.startingRunnerID
             exchangePenaltySeconds = saved.exchangePenaltySeconds
             metersPerCountedLap = saved.metersPerCountedLap
+            fuelPlan = saved.fuelPlan
             strategyKind = saved.strategyKind
             blockSizeA = saved.blockSizeA
             blockSizeB = saved.blockSizeB
@@ -91,6 +93,7 @@ final class AppStore {
             startingRunnerID: startingRunnerID,
             exchangePenaltySeconds: exchangePenaltySeconds,
             metersPerCountedLap: metersPerCountedLap,
+            fuelPlan: fuelPlan,
             strategyKind: strategyKind,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB
@@ -139,7 +142,8 @@ final class AppStore {
             conditions: conditions,
             strategy: strategyKind,
             blockSizeA: blockSizeA,
-            blockSizeB: blockSizeB
+            blockSizeB: blockSizeB,
+            fuelPlan: fuelPlan
         )
     }
 
@@ -164,7 +168,15 @@ final class AppStore {
             strategyKind: optimized.strategy,
             blockSizeA: optimized.blockSizeA,
             blockSizeB: optimized.blockSizeB,
-            legs: optimized.result.legs
+            legs: optimized.result.legs,
+            fuelPlan: fuelPlan,
+            fuelPoints: FuelScheduling.schedule(
+                legs: optimized.result.legs,
+                runnerA: runnerA,
+                runnerB: runnerB,
+                conditions: conditions,
+                fuelPlan: fuelPlan
+            )
         )
     }
 

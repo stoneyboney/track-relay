@@ -8,6 +8,8 @@ final class RaceDaySession {
     private(set) var isRunning = false
     private(set) var isFinished = false
     private(set) var raceStartedAt: Date?
+    private(set) var fuelLog: [FuelEntry] = []
+    private(set) var dismissedFuelPointIDs: Set<UUID> = []
 
     var elapsedRaceSeconds: Double = 0
 
@@ -26,6 +28,8 @@ final class RaceDaySession {
         RaceDaySessionSnapshot(
             plan: plan,
             completedLegs: completedLegs,
+            fuelLog: fuelLog,
+            dismissedFuelPointIDs: dismissedFuelPointIDs,
             isRunning: isRunning,
             isFinished: isFinished,
             raceStartedAt: raceStartedAt,
@@ -44,6 +48,8 @@ final class RaceDaySession {
         self.init(plan: snapshot.plan)
 
         completedLegs = snapshot.completedLegs
+        fuelLog = snapshot.fuelLog
+        dismissedFuelPointIDs = snapshot.dismissedFuelPointIDs
         isRunning = snapshot.isRunning
         isFinished = snapshot.isFinished
         raceStartedAt = snapshot.raceStartedAt
@@ -130,6 +136,63 @@ final class RaceDaySession {
         ObservedPaceEstimator.project(plan: plan, completedLegs: completedLegs)
     }
 
+    // MARK: - Fuelling
+
+    /// The fuel point attached to the lap just completed, if it hasn't
+    /// already been logged or dismissed. `nil` most of the time — only a
+    /// handful of laps in the whole race are fuel points at all.
+    var nextFuelPoint: FuelPoint? {
+        guard let last = completedLegs.last else { return nil }
+        return plan.fuelPoints.first { point in
+            point.afterLapNumber == last.lapNumber
+                && !dismissedFuelPointIDs.contains(point.id)
+                && !fuelLog.contains { entry in entry.fuelPointID == point.id }
+        }
+    }
+
+    /// Confirms the scheduled dose was taken. One tap records the point's own
+    /// target as the amount logged — see `FuelEntry`'s doc comment for why
+    /// there's no separate quantity entry.
+    func logFuel(_ point: FuelPoint) {
+        guard !fuelLog.contains(where: { $0.fuelPointID == point.id }) else { return }
+        fuelLog.append(FuelEntry(
+            id: UUID(),
+            fuelPointID: point.id,
+            carbsGrams: point.targetCarbsGrams,
+            fluidMl: point.targetFluidMl,
+            raceElapsedSeconds: elapsedRaceSeconds
+        ))
+        onStateChange?()
+    }
+
+    /// One-tap dismissal. Never blocks `completeLap` — a dismissed or
+    /// unactioned fuel point simply stops being `nextFuelPoint` once its lap
+    /// is behind you.
+    func dismissFuelPoint(_ point: FuelPoint) {
+        guard !dismissedFuelPointIDs.contains(point.id) else { return }
+        dismissedFuelPointIDs.insert(point.id)
+        onStateChange?()
+    }
+
+    var cumulativeCarbsGrams: Double {
+        fuelLog.reduce(0) { $0 + $1.carbsGrams }
+    }
+
+    var cumulativeFluidMl: Double {
+        fuelLog.reduce(0) { $0 + $1.fluidMl }
+    }
+
+    /// What the target rate implies for *elapsed race time so far* — the
+    /// useful comparison for "am I on pace," as opposed to the fixed
+    /// whole-race total in `plan.fuelPlan`.
+    var targetCarbsGramsToNow: Double {
+        plan.fuelPlan.carbsPerHourGrams * (elapsedRaceSeconds / 3600)
+    }
+
+    var targetFluidMlToNow: Double {
+        plan.fuelPlan.fluidMlPerHour * (elapsedRaceSeconds / 3600)
+    }
+
     func startRace() {
         guard !isRunning, !isFinished else { return }
         isRunning = true
@@ -188,6 +251,8 @@ final class RaceDaySession {
 
     func reset() {
         completedLegs = []
+        fuelLog = []
+        dismissedFuelPointIDs = []
         isRunning = false
         isFinished = false
         raceStartedAt = nil

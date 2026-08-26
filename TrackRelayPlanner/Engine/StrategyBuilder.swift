@@ -162,7 +162,8 @@ enum StrategyBuilder {
         strategy: StrategyKind,
         blockSizeA: Int,
         blockSizeB: Int,
-        manualLapRunnerIDs: [UUID] = []
+        manualLapRunnerIDs: [UUID] = [],
+        fuelPlan: FuelPlan = .default
     ) -> RelayPlan {
         let sequence = buildLapSequence(
             runnerA: runnerA,
@@ -181,6 +182,13 @@ enum StrategyBuilder {
             conditions: conditions,
             lapRunnerIDs: sequence
         )
+        let fuelPoints = FuelScheduling.schedule(
+            legs: simulation.legs,
+            runnerA: runnerA,
+            runnerB: runnerB,
+            conditions: conditions,
+            fuelPlan: fuelPlan
+        )
         return RelayPlan(
             id: UUID(),
             createdAt: Date(),
@@ -191,7 +199,9 @@ enum StrategyBuilder {
             strategyKind: strategy,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB,
-            legs: simulation.legs
+            legs: simulation.legs,
+            fuelPlan: fuelPlan,
+            fuelPoints: fuelPoints
         )
     }
 

@@ -54,6 +54,10 @@ struct RelayPlan: Identifiable, Codable, Equatable {
     var blockSizeA: Int
     var blockSizeB: Int
     var legs: [LapLeg]
+    /// Settings this plan's fuel schedule was generated from.
+    var fuelPlan: FuelPlan
+    /// Generated once alongside `legs` — see `FuelScheduling`.
+    var fuelPoints: [FuelPoint]
 
     var runners: [Runner] { [runnerA, runnerB] }
 
