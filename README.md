@@ -47,6 +47,10 @@ Pace appears only next to genuine lap durations. Fatigue per extra lap and the e
 
 Lap times, fatigue, and exchange penalty are clamped to a workable range in the model, so the engine can't divide by zero, hang, or let a runner speed up forever — this matters most when restoring a snapshot, where nobody is watching. Clamping is never silent: the UI shows what was entered alongside what's actually being used.
 
+## Editable ranges live in one place
+
+Every stepper's `in:` range is a named constant on `RaceRules` (`lapSecondsRange`, `fatigueSecondsRange`, `exchangePenaltyRange`) rather than a literal in the view. This exists because of a real bug: the lap-time stepper once carried its own `45...180 s` range while the shipped default was `259 s`, so that runner's lap time couldn't be edited at all — the UI's range and the model's clamp (`20...900 s`) had drifted apart without anything comparing them. `lapSecondsRange` is now defined as exactly `minimumLapSeconds...maximumLapSeconds`, so the UI can always reach any value the engine accepts, and `SetupRangeTests` asserts every shipped default falls inside the control that edits it.
+
 ## Design
 
 Retheme with a Lilo & Stitch–inspired palette — ocean for you, hibiscus for your teammate — defined as semantic tokens in `TrackRelayPlanner/Theme/Theme.swift` and backed by the asset catalog. The app is locked to light mode (no dark variant). Type uses the closest system font equivalents rather than bundled fonts: New York (serif) for display headings, SF Pro Rounded for body text, SF Mono for numerics.
@@ -132,7 +136,7 @@ xcodebuild test -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-72 tests across 11 suites. The ones worth knowing about:
+81 tests across 12 suites. The ones worth knowing about:
 
 | Suite | Guards |
 |---|---|
@@ -145,6 +149,7 @@ xcodebuild test -scheme TrackRelayPlanner \
 | `SoloBaselineRealityTests` | the model still reproduces the real 63-lap result |
 | `ValidationTests` | clamping, issue reporting, engine stays bounded on garbage input |
 | `PaceFormattingTests` | pace conversion, zero-padding, rounding carry, invalid input, derived multiplier |
+| `SetupRangeTests` | every shipped default falls inside the control that edits it; UI range matches the model clamp |
 
 ## Does the model match reality?
 
