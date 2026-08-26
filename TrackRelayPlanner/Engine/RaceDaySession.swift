@@ -121,6 +121,15 @@ final class RaceDaySession {
         return completedLegs.count - expectedByNow
     }
 
+    /// Where the race actually finishes if the rest of it continues at
+    /// today's observed pace, blended against the pre-race plan. Recomputed
+    /// on every access rather than cached — cheap (one simulation pass over
+    /// at most a few hundred laps) and it means the display can never go
+    /// stale after a lap is logged.
+    var liveProjection: ObservedPaceEstimator.LiveProjection {
+        ObservedPaceEstimator.project(plan: plan, completedLegs: completedLegs)
+    }
+
     func startRace() {
         guard !isRunning, !isFinished else { return }
         isRunning = true
@@ -140,11 +149,25 @@ final class RaceDaySession {
         guard canCompleteLap else { return }
         updateElapsed(from: date)
 
+        // The runner for this lap still comes from the plan's rotation — race
+        // day doesn't let you log an arbitrary runner — but the *time* is real.
+        // This used to store the planned split unconditionally, which meant
+        // measured pace was never retained anywhere: `cumulativeSeconds` held
+        // real wall-clock time but `splitSeconds` held a number from before the
+        // race started. Nothing could ever be fitted from that.
         let plannedLeg = plan.legs[completedLegs.count]
+        let previousCumulative = completedLegs.last?.cumulativeSeconds ?? 0
+        let switching = completedLegs.last != nil && completedLegs.last?.runnerID != plannedLeg.runnerID
+        let handoffCost = switching ? plan.conditions.exchange.totalSeconds : 0
+        // The gap between two taps includes the handoff if one happened; strip
+        // it out so `splitSeconds` means the same thing here as everywhere
+        // else in the engine — this runner's own running time.
+        let measuredSplit = max(0, (elapsedRaceSeconds - previousCumulative) - handoffCost)
+
         let leg = LapLeg(
             lapNumber: plannedLeg.lapNumber,
             runnerID: plannedLeg.runnerID,
-            splitSeconds: plannedLeg.splitSeconds,
+            splitSeconds: measuredSplit,
             cumulativeSeconds: elapsedRaceSeconds
         )
         completedLegs.append(leg)

@@ -20,6 +20,7 @@ struct RaceDayView: View {
             VStack(spacing: 20) {
                 clockCard
                 heroCard
+                liveProjectionCard
                 statusCard
                 actionButtons
                 progressCard
@@ -114,6 +115,45 @@ struct RaceDayView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(color.opacity(0.15), in: Capsule())
+    }
+
+    /// One number, at most one recommendation — this is a screen read while
+    /// breathing hard at arm's length. Shown once there's a race clock to
+    /// project from; at zero laps logged the live number equals the plan's,
+    /// so the "plan projected" line self-suppresses rather than needing its
+    /// own visibility check.
+    @ViewBuilder
+    private var liveProjectionCard: some View {
+        if session.isRunning || session.isFinished {
+            let projection = session.liveProjection
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Live projection")
+                    .font(Theme.body(.subheadline))
+                    .foregroundStyle(Theme.inkSoft)
+                Text("\(projection.liveLaps) laps")
+                    .font(Theme.numeric(.title2, weight: .bold))
+                    .foregroundStyle(Theme.ink)
+                if projection.liveLaps != projection.plannedLaps {
+                    Text("Plan projected \(projection.plannedLaps).")
+                        .font(Theme.body(.footnote))
+                        .foregroundStyle(Theme.driftwood)
+                }
+                if let recommendation = stintRecommendationText(projection) {
+                    Text(recommendation)
+                        .font(Theme.body(.footnote, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .themedCard()
+        }
+    }
+
+    private func stintRecommendationText(_ projection: ObservedPaceEstimator.LiveProjection) -> String? {
+        guard let blockSize = projection.suggestedBlockSizeA,
+              let laps = projection.projectedLapsAtSuggestedBlockSize else { return nil }
+        let direction = blockSize > plan.blockSizeA ? "Lengthening" : "Shortening"
+        return "\(direction) stints to \(blockSize) projects \(laps)."
     }
 
     @ViewBuilder

@@ -287,7 +287,9 @@ enum StrategyBuilder {
     /// is what stops it generating hundreds of laps that the simulator will
     /// only discard — which matters because `optimize()` builds one sequence
     /// per candidate pattern.
-    private static func maxPossibleLaps(runnerA: Runner, runnerB: Runner) -> Int {
+    /// Not private: `ObservedPaceEstimator` reuses this to bound candidate
+    /// stint lengths when searching for a mid-race adjustment.
+    static func maxPossibleLaps(runnerA: Runner, runnerB: Runner) -> Int {
         let fastestLap = max(
             RaceRules.minimumLapSeconds,
             min(runnerA.effectiveBaseLapSeconds, runnerB.effectiveBaseLapSeconds)
@@ -296,7 +298,10 @@ enum StrategyBuilder {
         return min(max(1, bound), RaceRules.maxPlannedLaps)
     }
 
-    private static func blockSequence(
+    /// Not private: pure and clock-free, so `ObservedPaceEstimator` reuses it
+    /// to build a candidate rotation starting from wherever the race actually
+    /// is right now, rather than duplicating this loop.
+    static func blockSequence(
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
