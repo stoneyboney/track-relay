@@ -15,6 +15,49 @@ final class RaceDaySession {
         self.plan = plan
     }
 
+    // MARK: - Persistence
+
+    var snapshot: RaceDaySessionSnapshot {
+        RaceDaySessionSnapshot(
+            plan: plan,
+            completedLegs: completedLegs,
+            isRunning: isRunning,
+            isFinished: isFinished,
+            raceStartedAt: raceStartedAt,
+            finalElapsedSeconds: isFinished ? elapsedRaceSeconds : nil
+        )
+    }
+
+    /// Rebuilds a session from a snapshot, recomputing the race clock from the
+    /// stored wall-clock start rather than trusting a persisted counter — time
+    /// that passed while the app was suspended or terminated still counts.
+    ///
+    /// Returns nil for an unrecognized schema version, so a stale file degrades
+    /// to a fresh start instead of half-restoring.
+    convenience init?(snapshot: RaceDaySessionSnapshot, now: Date = Date()) {
+        guard snapshot.schemaVersion == SnapshotSchema.current else { return nil }
+        self.init(plan: snapshot.plan)
+
+        completedLegs = snapshot.completedLegs
+        isRunning = snapshot.isRunning
+        isFinished = snapshot.isFinished
+        raceStartedAt = snapshot.raceStartedAt
+
+        if snapshot.isFinished {
+            elapsedRaceSeconds = min(snapshot.finalElapsedSeconds ?? 0, RaceRules.durationSeconds)
+        } else if let startedAt = snapshot.raceStartedAt, snapshot.isRunning {
+            elapsedRaceSeconds = min(RaceRules.durationSeconds, now.timeIntervalSince(startedAt))
+            // The 10,000 s may have run out while the app was dead. Close the
+            // race out with the laps that were actually logged rather than
+            // resuming a race whose clock already expired.
+            if elapsedRaceSeconds >= RaceRules.durationSeconds {
+                finishRace()
+            }
+        } else {
+            elapsedRaceSeconds = 0
+        }
+    }
+
     /// The very next planned leg — `plan.legs[completedLegs.count]` — not a
     /// hypothetical lap beyond the whole remaining plan.
     private var nextPlannedLeg: LapLeg? {
