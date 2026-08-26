@@ -43,6 +43,14 @@ final class SetupRangeTests: XCTestCase {
         XCTAssertTrue(RaceRules.exchangePenaltyRange.contains(store.exchangePenaltySeconds))
     }
 
+    func testDefaultFuelPlanIsInsideTheEditableRanges() {
+        let store = freshStore()
+
+        XCTAssertTrue(RaceRules.carbsPerHourGramsRange.contains(store.fuelPlan.carbsPerHourGrams))
+        XCTAssertTrue(RaceRules.fluidMlPerHourRange.contains(store.fuelPlan.fluidMlPerHour))
+        XCTAssertTrue(RaceRules.feedEveryNHandoffsRange.contains(store.fuelPlan.feedEveryNHandoffs))
+    }
+
     // MARK: - UI and model bounds must not drift apart again
 
     /// The root cause was two different numbers for the same limit. Keeping

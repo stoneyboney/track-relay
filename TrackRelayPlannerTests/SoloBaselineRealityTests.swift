@@ -1,86 +1,71 @@
 import XCTest
 @testable import TrackRelayPlanner
 
-/// Does the model reproduce a race that actually happened?
+/// Is teaming up actually better than going alone?
 ///
-/// On 2025-08-30 this event was run solo: **63 officially completed laps** in
-/// 10,000 s (~2:39/lap average, fading from roughly 2:26 early to 2:42 late).
-/// If the simulator can't land near that, its relay projections aren't worth
-/// trusting either.
+/// The fade calibration that used to live here has moved to
+/// `DurabilityCalibrationTests`, which fits the curve to the real distance
+/// stream rather than to three quoted split paces. What remains is the question
+/// the app exists to answer.
 final class SoloBaselineRealityTests: XCTestCase {
-    /// One runner takes every lap, so fatigue accumulates for the whole race
-    /// and never resets the way it would at a handoff.
-    private func soloLaps(baseLapSeconds: Double, fatiguePerExtraLapSeconds: Double) -> Int {
-        let solo = Runner(
-            name: "Solo",
-            baseLapSeconds: baseLapSeconds,
-            fatiguePerExtraLapSeconds: fatiguePerExtraLapSeconds
-        )
-        // A stand-in partner who never runs: every block goes to the solo runner.
-        let unused = Runner(name: "Unused", baseLapSeconds: 600, fatiguePerExtraLapSeconds: 0)
 
-        let sequence = StrategyBuilder.buildLapSequence(
-            runnerA: solo,
-            runnerB: unused,
-            startingRunnerID: solo.id,
-            exchangePenaltySeconds: 0,
-            strategy: .fixedBlocks,
-            blockSizeA: RaceRules.maxPlannedLaps,
-            blockSizeB: 1
-        )
-        return RaceSimulator.simulate(
-            runnerA: solo,
-            runnerB: unused,
-            startingRunnerID: solo.id,
-            exchangePenaltySeconds: 0,
-            lapRunnerIDs: sequence
-        ).totalLaps
+    /// The shipped defaults, as `AppStore` configures them.
+    private var you: Runner {
+        Runner(name: "You", baseLapSeconds: 130, fatiguePerExtraLapSeconds: 0.3, durabilityCurve: .linearFit2025)
     }
 
-    /// The headline check, using the documented pacing: 2:26 opening lap fading
-    /// to 2:42 by lap 63.
-    func testDocumentedFadeReproducesTheRealResult() {
-        let opening = 146.0                       // 2:26
-        let closing = 162.0                       // 2:42
-        let fade = (closing - opening) / Double(SoloBaseline.laps - 1)
-
-        let laps = soloLaps(baseLapSeconds: opening, fatiguePerExtraLapSeconds: fade)
-
-        XCTAssertEqual(
-            laps, SoloBaseline.laps, accuracy: 2,
-            "documented pacing gave \(laps) laps against a real result of \(SoloBaseline.laps)"
-        )
+    private var wife: Runner {
+        Runner(name: "Wife", baseLapSeconds: 259, fatiguePerExtraLapSeconds: 0)
     }
 
-    /// Slightly steeper fades land exactly on 63, which is the point: the real
-    /// result sits comfortably inside the model's plausible range rather than
-    /// needing a contrived set of inputs.
-    func testNearbyFadeAssumptionsBracketTheRealResult() {
-        XCTAssertEqual(soloLaps(baseLapSeconds: 146, fatiguePerExtraLapSeconds: 0.35), 63)
-        XCTAssertEqual(soloLaps(baseLapSeconds: 148, fatiguePerExtraLapSeconds: 0.30), 63)
-    }
-
-    /// Even pacing at the average is a sanity floor — no fade means slightly
-    /// fewer laps than the real negative-split-free run, not wildly more.
-    func testEvenPacingAtTheAverageIsCloseToo() {
-        let laps = soloLaps(baseLapSeconds: 159, fatiguePerExtraLapSeconds: 0)  // 2:39
-        XCTAssertEqual(laps, 62)
-    }
-
-    /// The relay is supposed to beat going alone; if it didn't, the whole app
-    /// premise would be wrong.
-    func testRealisticRelayBeatsTheSoloBaseline() {
-        let you = Runner(name: "You", baseLapSeconds: 130, fatiguePerExtraLapSeconds: 1.5)
-        let wife = Runner(name: "Wife", baseLapSeconds: 259, fatiguePerExtraLapSeconds: 1)
-
-        let optimized = StrategyBuilder.optimize(
+    private func bestRelay(metersPerCountedLap: Double) -> StrategyBuilder.OptimizationResult {
+        StrategyBuilder.optimize(
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: 2
+            conditions: RaceConditions(
+                exchange: ExchangeCost(handoffSeconds: 2),
+                metersPerCountedLap: metersPerCountedLap
+            )
         )
+    }
 
-        XCTAssertGreaterThan(optimized.result.totalLaps, SoloBaseline.laps)
-        XCTAssertGreaterThan(SoloBaseline.delta(totalLaps: optimized.result.totalLaps), 0)
+    /// **This used to assert that the relay beats going solo. It no longer can,
+    /// and that is the finding, not a regression.**
+    ///
+    /// Under honest parameters the two-person relay is roughly break-even with
+    /// the 63-lap solo result. The arithmetic is not subtle: her counted lap
+    /// costs ~277 s against his ~145, so every lap she takes buys back less
+    /// recovery than it spends in clock. The old test passed only because the
+    /// model reset his fatigue at every handoff and priced laps as if they were
+    /// 400 m.
+    ///
+    /// Deliberately asserted as a band rather than a direction. If a future
+    /// change swings this hard either way, that is worth a human look.
+    func testRelayIsRoughlyBreakEvenWithGoingSolo() {
+        let laps = bestRelay(metersPerCountedLap: Physiology.defaultMetersPerCountedLap).result.totalLaps
+
+        XCTAssertEqual(
+            laps, SoloBaseline.laps, accuracy: 4,
+            "relay projected \(laps) laps against a solo baseline of \(SoloBaseline.laps)"
+        )
+    }
+
+    /// Lane choice is worth more than any rotation decision in this app. Running
+    /// the inside lane means a counted lap is 400 m rather than 428 m, and the
+    /// same pair, same rotation, same fitness gains several laps for free.
+    func testRunningTheInsideLaneIsWorthMoreThanTheRotation() {
+        let outer = bestRelay(metersPerCountedLap: Physiology.defaultMetersPerCountedLap).result.totalLaps
+        let inside = bestRelay(metersPerCountedLap: Physiology.nominalLapMeters).result.totalLaps
+
+        XCTAssertGreaterThan(inside, outer + 2)
+    }
+
+    /// The optimizer should still prefer *some* rotation over one runner doing
+    /// everything — otherwise the app has no advice to give.
+    func testOptimizerUsesBothRunners() {
+        let best = bestRelay(metersPerCountedLap: Physiology.defaultMetersPerCountedLap)
+        let runnerIDs = Set(best.result.legs.map(\.runnerID))
+        XCTAssertEqual(runnerIDs.count, 2, "optimizer degenerated into a solo run")
     }
 }

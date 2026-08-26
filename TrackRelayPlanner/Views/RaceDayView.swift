@@ -20,6 +20,8 @@ struct RaceDayView: View {
             VStack(spacing: 20) {
                 clockCard
                 heroCard
+                fuelPromptCard
+                liveProjectionCard
                 statusCard
                 actionButtons
                 progressCard
@@ -114,6 +116,85 @@ struct RaceDayView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background(color.opacity(0.15), in: Capsule())
+    }
+
+    /// Dismissible in one tap, and never disables `Lap complete` below it —
+    /// this is just another card in the scroll view, not a modal, so there is
+    /// nothing for it to block.
+    @ViewBuilder
+    private var fuelPromptCard: some View {
+        if let point = session.nextFuelPoint {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Label("Fuel now", systemImage: "fork.knife")
+                        .font(Theme.body(.body, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                    Spacer()
+                    Button {
+                        session.dismissFuelPoint(point)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Theme.driftwood)
+                    }
+                    .accessibilityLabel("Dismiss fuel prompt")
+                }
+                Text("\(Int(point.targetCarbsGrams)) g carbohydrate · \(Int(point.targetFluidMl)) ml fluid")
+                    .font(Theme.numeric(.subheadline, weight: .semibold))
+                    .foregroundStyle(Theme.inkSoft)
+                Button {
+                    session.logFuel(point)
+                } label: {
+                    Text("Took it")
+                        .font(Theme.body(.subheadline, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Theme.sun, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .themedCard()
+        }
+    }
+
+    /// One number, at most one recommendation — this is a screen read while
+    /// breathing hard at arm's length. Shown once there's a race clock to
+    /// project from; at zero laps logged the live number equals the plan's,
+    /// so the "plan projected" line self-suppresses rather than needing its
+    /// own visibility check.
+    @ViewBuilder
+    private var liveProjectionCard: some View {
+        if session.isRunning || session.isFinished {
+            let projection = session.liveProjection
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Live projection")
+                    .font(Theme.body(.subheadline))
+                    .foregroundStyle(Theme.inkSoft)
+                Text("\(projection.liveLaps) laps")
+                    .font(Theme.numeric(.title2, weight: .bold))
+                    .foregroundStyle(Theme.ink)
+                if projection.liveLaps != projection.plannedLaps {
+                    Text("Plan projected \(projection.plannedLaps).")
+                        .font(Theme.body(.footnote))
+                        .foregroundStyle(Theme.driftwood)
+                }
+                if let recommendation = stintRecommendationText(projection) {
+                    Text(recommendation)
+                        .font(Theme.body(.footnote, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .themedCard()
+        }
+    }
+
+    private func stintRecommendationText(_ projection: ObservedPaceEstimator.LiveProjection) -> String? {
+        guard let blockSize = projection.suggestedBlockSizeA,
+              let laps = projection.projectedLapsAtSuggestedBlockSize else { return nil }
+        let direction = blockSize > plan.blockSizeA ? "Lengthening" : "Shortening"
+        return "\(direction) stints to \(blockSize) projects \(laps)."
     }
 
     @ViewBuilder
@@ -238,25 +319,39 @@ struct RaceDayView: View {
             Text("Completed: \(session.completedLegs.count) laps · \(TimeFormatting.distance(kilometers: Double(session.completedLegs.count * RaceRules.lapMeters) / 1000))")
                 .font(Theme.body(.body, weight: .medium))
                 .foregroundStyle(Theme.ink)
+            if session.isRunning || session.isFinished {
+                fuelProgressLine
+            }
             if let last = session.completedLegs.last {
                 // Pace earns its place here — "was that lap on pace?" is the
                 // question mid-race — but only in this bottom card. The hero
                 // block above is deliberately huge and glanceable, and the
                 // "need X for a counted lap" line is split *plus* the exchange
                 // penalty, so its pace equivalent wouldn't be a running pace.
-                Text("Last split: \(TimeFormatting.lapSplit(last.splitSeconds)) · \(TimeFormatting.pacePerKilometre(lapSeconds: last.splitSeconds)) at \(TimeFormatting.clock(last.cumulativeSeconds))")
+                Text("Last split: \(TimeFormatting.lapSplit(last.splitSeconds)) · \(plan.pace(for: last)) at \(TimeFormatting.clock(last.cumulativeSeconds))")
                     .font(Theme.numeric(.footnote))
                     .foregroundStyle(Theme.driftwood)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(
                         "Last split \(TimeFormatting.lapSplit(last.splitSeconds)), "
-                        + "\(TimeFormatting.pacePerKilometreAccessibilityLabel(lapSeconds: last.splitSeconds)), "
+                        + "\(plan.paceAccessibilityLabel(for: last)), "
                         + "at \(TimeFormatting.clock(last.cumulativeSeconds))"
                     )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .themedCard()
+    }
+
+    /// Cumulative intake against the rate-implied target *to now*, not the
+    /// whole-race total — that's the comparison that answers "am I on pace,"
+    /// and it stays meaningful whether or not every scheduled prompt was
+    /// actually taken.
+    private var fuelProgressLine: some View {
+        let carbsOnPace = session.cumulativeCarbsGrams >= session.targetCarbsGramsToNow - 5
+        return Text("Carbs: \(Int(session.cumulativeCarbsGrams))g / \(Int(session.targetCarbsGramsToNow))g · Fluid: \(Int(session.cumulativeFluidMl))ml / \(Int(session.targetFluidMlToNow))ml")
+            .font(Theme.numeric(.footnote))
+            .foregroundStyle(carbsOnPace ? Theme.driftwood : Theme.clay)
     }
 
     private var raceClockElapsed: Double {

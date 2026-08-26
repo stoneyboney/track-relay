@@ -40,19 +40,31 @@ enum TimeFormatting {
     ///
     /// Doesn't assume the caller clamped its input — a non-positive or
     /// non-finite lap time yields a placeholder rather than a nonsense pace.
-    static func pacePerKilometre(lapSeconds: Double) -> String {
+    /// - Parameter metersPerLap: ground actually covered by this lap. Defaults
+    ///   to the nominal 400 m, which is right for a *pace* entered per 400 m.
+    ///   A **counted lap** on an outer lane covers more than that (see
+    ///   `RaceConditions.metersPerCountedLap`), and passing its real distance
+    ///   is what keeps the pace shown next to a lap split equal to the pace
+    ///   that runner was entered with.
+    static func pacePerKilometre(
+        lapSeconds: Double,
+        metersPerLap: Double = Double(RaceRules.lapMeters)
+    ) -> String {
         guard lapSeconds.isFinite, lapSeconds > 0 else { return pacePlaceholder }
 
-        let (minutes, seconds) = paceComponents(lapSeconds: lapSeconds)
+        let (minutes, seconds) = paceComponents(lapSeconds: lapSeconds, metersPerLap: metersPerLap)
         return String(format: "%d:%02d/km", minutes, seconds)
     }
 
     /// Spoken form for VoiceOver — "5 minutes 25 seconds per kilometre" rather
     /// than the raw glyphs, which would otherwise be read as a time of day.
-    static func pacePerKilometreAccessibilityLabel(lapSeconds: Double) -> String {
+    static func pacePerKilometreAccessibilityLabel(
+        lapSeconds: Double,
+        metersPerLap: Double = Double(RaceRules.lapMeters)
+    ) -> String {
         guard lapSeconds.isFinite, lapSeconds > 0 else { return "Pace unavailable" }
 
-        let (minutes, seconds) = paceComponents(lapSeconds: lapSeconds)
+        let (minutes, seconds) = paceComponents(lapSeconds: lapSeconds, metersPerLap: metersPerLap)
         let minutePart = "\(minutes) minute\(minutes == 1 ? "" : "s")"
         guard seconds > 0 else { return "\(minutePart) per kilometre" }
         return "\(minutePart) \(seconds) second\(seconds == 1 ? "" : "s") per kilometre"
@@ -61,8 +73,12 @@ enum TimeFormatting {
     /// Whole minutes and seconds per kilometre, rounded to the nearest second.
     /// Rounding is applied to the total before splitting so a value like 59.6 s
     /// per km becomes 1:00, never 0:60.
-    private static func paceComponents(lapSeconds: Double) -> (minutes: Int, seconds: Int) {
-        let totalSeconds = Int((lapSeconds * lapsPerKilometre).rounded())
+    private static func paceComponents(
+        lapSeconds: Double,
+        metersPerLap: Double
+    ) -> (minutes: Int, seconds: Int) {
+        let metres = metersPerLap > 0 ? metersPerLap : Double(RaceRules.lapMeters)
+        let totalSeconds = Int((lapSeconds * (1000 / metres)).rounded())
         return (totalSeconds / 60, totalSeconds % 60)
     }
 }

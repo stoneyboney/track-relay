@@ -3,25 +3,56 @@ import Foundation
 struct Runner: Identifiable, Codable, Equatable, Hashable {
     var id: UUID
     var name: String
+
+    /// This runner's fresh pace in **seconds per 400 m**, not seconds per
+    /// counted lap.
+    ///
+    /// The distinction is not pedantic. A runner naturally quotes pace per
+    /// 400 m ("about 2:10 a lap"), but the race counts laps, and a counted lap
+    /// on an outer lane covers more than 400 m. The engine multiplies by
+    /// `RaceConditions.lapDistanceFactor` at the point of use, so the number
+    /// stored here always means the same thing regardless of which lane gets
+    /// run. See `Physiology.defaultMetersPerCountedLap`.
     var baseLapSeconds: Double
+
+    /// Extra seconds per lap accumulated *within a single stint*, cleared when
+    /// the runner comes off the track.
+    ///
+    /// This used to carry the whole fatigue model at 1.5 s/lap. It no longer
+    /// does — `durabilityCurve` is the dominant term now — and the default has
+    /// dropped accordingly. Be clear about what this number is: **a placeholder**.
+    /// There is no relay-stint data to fit it from, only a solo race with no
+    /// handoffs in it. It is small because we know it should be small, not
+    /// because 0.3 was measured.
     var fatiguePerExtraLapSeconds: Double
+
+    /// Cumulative whole-race decay, or `nil` for a runner who doesn't fade.
+    ///
+    /// `nil` is a real modelling statement, not a missing value: it says this
+    /// runner's limiter is not endurance. It is correct for the walking
+    /// partner, who covers ~4 km across the whole race against a recent 5 k
+    /// walk in 54:00. Applying a running-fatigue curve to her would invent a
+    /// constraint she does not have.
+    var durabilityCurve: DurabilityCurve?
 
     init(
         id: UUID = UUID(),
         name: String,
         baseLapSeconds: Double,
-        fatiguePerExtraLapSeconds: Double = 0
+        fatiguePerExtraLapSeconds: Double = 0,
+        durabilityCurve: DurabilityCurve? = nil
     ) {
         self.id = id
         self.name = name
         self.baseLapSeconds = baseLapSeconds
         self.fatiguePerExtraLapSeconds = fatiguePerExtraLapSeconds
+        self.durabilityCurve = durabilityCurve
     }
 
-    /// Lap time actually used by the engine, with out-of-range inputs pulled
-    /// back into a workable range. A non-positive lap time would let the
-    /// simulator fit unbounded laps into the race; a negative fatigue value
-    /// would make a runner speed up forever.
+    /// Pace actually used by the engine, with out-of-range inputs pulled back
+    /// into a workable range. A non-positive lap time would let the simulator
+    /// fit unbounded laps into the race; a negative fatigue value would make a
+    /// runner speed up forever.
     var effectiveBaseLapSeconds: Double {
         min(max(baseLapSeconds, RaceRules.minimumLapSeconds), RaceRules.maximumLapSeconds)
     }
@@ -43,9 +74,33 @@ struct Runner: Identifiable, Codable, Equatable, Hashable {
         return issues
     }
 
-    func lapTime(consecutiveLap: Int) -> Double {
-        let extra = max(0, consecutiveLap - 1)
-        return effectiveBaseLapSeconds + Double(extra) * effectiveFatiguePerExtraLapSeconds
+    /// Time for one **counted lap**.
+    ///
+    /// Two additive fatigue terms on top of the fresh pace, then a single
+    /// conversion from pace to counted-lap distance:
+    ///
+    /// - `durabilityCurve` — cumulative over this runner's own running time
+    ///   across the whole race. The dominant term, and the one a handoff does
+    ///   *not* reset.
+    /// - `fatiguePerExtraLapSeconds` — accumulation inside the current stint,
+    ///   cleared at a handoff. Small.
+    ///
+    /// - Parameters:
+    ///   - consecutiveLap: 1-based position within the current stint.
+    ///   - accumulatedRunningSeconds: this runner's own running time so far
+    ///     this race, excluding time spent standing at the exchange.
+    func lapTime(
+        consecutiveLap: Int,
+        accumulatedRunningSeconds: Double,
+        conditions: RaceConditions
+    ) -> Double {
+        let extraLaps = Double(max(0, consecutiveLap - 1))
+        let withinStint = extraLaps * effectiveFatiguePerExtraLapSeconds
+        let cumulative = durabilityCurve?
+            .extraSeconds(accumulatedRunningSeconds: accumulatedRunningSeconds) ?? 0
+
+        let paceSeconds = effectiveBaseLapSeconds + cumulative + withinStint
+        return paceSeconds * conditions.lapDistanceFactor
     }
 }
 

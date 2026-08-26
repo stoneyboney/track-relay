@@ -13,7 +13,7 @@ import Foundation
 /// Bumped when a snapshot's shape changes incompatibly. Unknown versions are
 /// treated as "nothing saved" so an old file can never half-restore.
 enum SnapshotSchema {
-    static let current = 1
+    static let current = 3
 }
 
 struct RaceDaySessionSnapshot: Codable, Equatable {
@@ -24,6 +24,8 @@ struct RaceDaySessionSnapshot: Codable, Equatable {
     /// a regenerated plan could differ and desync the lap numbering.
     var plan: RelayPlan
     var completedLegs: [LapLeg]
+    var fuelLog: [FuelEntry]
+    var dismissedFuelPointIDs: Set<UUID>
     var isRunning: Bool
     var isFinished: Bool
 
@@ -48,6 +50,8 @@ struct AppStoreSnapshot: Codable, Equatable {
     var runnerB: Runner
     var startingRunnerID: UUID?
     var exchangePenaltySeconds: Double
+    var metersPerCountedLap: Double
+    var fuelPlan: FuelPlan
     var strategyKind: StrategyKind
     var blockSizeA: Int
     var blockSizeB: Int

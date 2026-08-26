@@ -5,7 +5,7 @@ enum StrategyBuilder {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double,
+        conditions: RaceConditions,
         strategy: StrategyKind,
         blockSizeA: Int,
         blockSizeB: Int,
@@ -19,7 +19,7 @@ enum StrategyBuilder {
                 runnerA: runnerA,
                 runnerB: runnerB,
                 startingRunnerID: startingRunnerID,
-                exchangePenaltySeconds: exchangePenaltySeconds
+                conditions: conditions
             )
         case .fixedBlocks:
             return blockSequence(
@@ -34,7 +34,7 @@ enum StrategyBuilder {
                 runnerA: runnerA,
                 runnerB: runnerB,
                 startingRunnerID: startingRunnerID,
-                exchangePenaltySeconds: exchangePenaltySeconds
+                conditions: conditions
             )
         }
     }
@@ -74,7 +74,7 @@ enum StrategyBuilder {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double
+        conditions: RaceConditions
     ) -> OptimizationResult {
         var bestResult: RaceSimulationResult?
         var bestStrategy: StrategyKind = .alternateEveryLap
@@ -87,13 +87,13 @@ enum StrategyBuilder {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds
+            conditions: conditions
         )
         let alternateResult = RaceSimulator.simulate(
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             lapRunnerIDs: alternate
         )
         bestResult = alternateResult
@@ -112,7 +112,7 @@ enum StrategyBuilder {
                     runnerA: runnerA,
                     runnerB: runnerB,
                     startingRunnerID: startingRunnerID,
-                    exchangePenaltySeconds: exchangePenaltySeconds,
+                    conditions: conditions,
                     lapRunnerIDs: sequence
                 )
                 if isBetter(result, than: bestResult) {
@@ -128,13 +128,13 @@ enum StrategyBuilder {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds
+            conditions: conditions
         )
         let greedyResult = RaceSimulator.simulate(
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             lapRunnerIDs: greedy
         )
         if isBetter(greedyResult, than: bestResult) {
@@ -158,17 +158,18 @@ enum StrategyBuilder {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double,
+        conditions: RaceConditions,
         strategy: StrategyKind,
         blockSizeA: Int,
         blockSizeB: Int,
-        manualLapRunnerIDs: [UUID] = []
+        manualLapRunnerIDs: [UUID] = [],
+        fuelPlan: FuelPlan = .default
     ) -> RelayPlan {
         let sequence = buildLapSequence(
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             strategy: strategy,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB,
@@ -178,8 +179,15 @@ enum StrategyBuilder {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             lapRunnerIDs: sequence
+        )
+        let fuelPoints = FuelScheduling.schedule(
+            legs: simulation.legs,
+            runnerA: runnerA,
+            runnerB: runnerB,
+            conditions: conditions,
+            fuelPlan: fuelPlan
         )
         return RelayPlan(
             id: UUID(),
@@ -187,11 +195,13 @@ enum StrategyBuilder {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds,
+            conditions: conditions,
             strategyKind: strategy,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB,
-            legs: simulation.legs
+            legs: simulation.legs,
+            fuelPlan: fuelPlan,
+            fuelPoints: fuelPoints
         )
     }
 
@@ -201,7 +211,7 @@ enum StrategyBuilder {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double,
+        conditions: RaceConditions,
         blockSizeB: Int,
         stintRange: ClosedRange<Int> = 1...10
     ) -> [StintSensitivityPoint] {
@@ -217,7 +227,7 @@ enum StrategyBuilder {
                 runnerA: runnerA,
                 runnerB: runnerB,
                 startingRunnerID: startingRunnerID,
-                exchangePenaltySeconds: exchangePenaltySeconds,
+                conditions: conditions,
                 lapRunnerIDs: sequence
             )
             return StintSensitivityPoint(stint: stint, totalLaps: result.totalLaps)
@@ -236,7 +246,7 @@ enum StrategyBuilder {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double
+        conditions: RaceConditions
     ) -> [UUID] {
         var sequence: [UUID] = []
         var elapsed: Double = 0
@@ -244,14 +254,22 @@ enum StrategyBuilder {
         var other: UUID { current == runnerA.id ? runnerB.id : runnerA.id }
         var consecutiveA = 0
         var consecutiveB = 0
+        // Durability decay tracks each runner's own running time, so the
+        // sequence builders have to carry it the same way the simulator does.
+        var runningA: Double = 0
+        var runningB: Double = 0
         var previous: UUID?
 
         while elapsed < RaceRules.durationSeconds && sequence.count < RaceRules.maxPlannedLaps {
             let pick = previous == nil ? current : other
             let consecutive = pick == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
             let runner = pick == runnerA.id ? runnerA : runnerB
-            let split = runner.lapTime(consecutiveLap: consecutive)
-            let penalty = previous != nil && previous != pick ? exchangePenaltySeconds : 0
+            let split = runner.lapTime(
+                consecutiveLap: consecutive,
+                accumulatedRunningSeconds: pick == runnerA.id ? runningA : runningB,
+                conditions: conditions
+            )
+            let penalty = previous != nil && previous != pick ? conditions.exchange.totalSeconds : 0
             if elapsed + split + penalty > RaceRules.durationSeconds { break }
 
             elapsed += split + penalty
@@ -260,9 +278,11 @@ enum StrategyBuilder {
             if pick == runnerA.id {
                 consecutiveA += 1
                 consecutiveB = 0
+                runningA += split
             } else {
                 consecutiveB += 1
                 consecutiveA = 0
+                runningB += split
             }
             previous = pick
             current = pick
@@ -277,7 +297,9 @@ enum StrategyBuilder {
     /// is what stops it generating hundreds of laps that the simulator will
     /// only discard — which matters because `optimize()` builds one sequence
     /// per candidate pattern.
-    private static func maxPossibleLaps(runnerA: Runner, runnerB: Runner) -> Int {
+    /// Not private: `ObservedPaceEstimator` reuses this to bound candidate
+    /// stint lengths when searching for a mid-race adjustment.
+    static func maxPossibleLaps(runnerA: Runner, runnerB: Runner) -> Int {
         let fastestLap = max(
             RaceRules.minimumLapSeconds,
             min(runnerA.effectiveBaseLapSeconds, runnerB.effectiveBaseLapSeconds)
@@ -286,7 +308,10 @@ enum StrategyBuilder {
         return min(max(1, bound), RaceRules.maxPlannedLaps)
     }
 
-    private static func blockSequence(
+    /// Not private: pure and clock-free, so `ObservedPaceEstimator` reuses it
+    /// to build a candidate rotation starting from wherever the race actually
+    /// is right now, rather than duplicating this loop.
+    static func blockSequence(
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
@@ -326,7 +351,7 @@ enum StrategyBuilder {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double,
+        conditions: RaceConditions,
         forceAlternate: Bool = false
     ) -> [UUID] {
         var sequence: [UUID] = []
@@ -334,6 +359,8 @@ enum StrategyBuilder {
         var current = startingRunnerID
         var consecutiveA = 0
         var consecutiveB = 0
+        var runningA: Double = 0
+        var runningB: Double = 0
         var previous: UUID?
 
         while elapsed < RaceRules.durationSeconds && sequence.count < RaceRules.maxPlannedLaps {
@@ -346,11 +373,19 @@ enum StrategyBuilder {
                 let consecutiveCurrent = current == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
                 let consecutiveOther = other == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
                 let timeCurrent = (current == runnerA.id ? runnerA : runnerB)
-                    .lapTime(consecutiveLap: consecutiveCurrent)
+                    .lapTime(
+                        consecutiveLap: consecutiveCurrent,
+                        accumulatedRunningSeconds: current == runnerA.id ? runningA : runningB,
+                        conditions: conditions
+                    )
                 let timeOther = (other == runnerA.id ? runnerA : runnerB)
-                    .lapTime(consecutiveLap: consecutiveOther)
-                let penaltyCurrent = previous != nil && previous != current ? exchangePenaltySeconds : 0
-                let penaltyOther = previous != nil && previous != other ? exchangePenaltySeconds : 0
+                    .lapTime(
+                        consecutiveLap: consecutiveOther,
+                        accumulatedRunningSeconds: other == runnerA.id ? runningA : runningB,
+                        conditions: conditions
+                    )
+                let penaltyCurrent = previous != nil && previous != current ? conditions.exchange.totalSeconds : 0
+                let penaltyOther = previous != nil && previous != other ? conditions.exchange.totalSeconds : 0
 
                 if elapsed + timeCurrent + penaltyCurrent <= RaceRules.durationSeconds,
                    elapsed + timeOther + penaltyOther <= RaceRules.durationSeconds {
@@ -366,8 +401,12 @@ enum StrategyBuilder {
 
             let consecutive = pick == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
             let runner = pick == runnerA.id ? runnerA : runnerB
-            let split = runner.lapTime(consecutiveLap: consecutive)
-            let penalty = previous != nil && previous != pick ? exchangePenaltySeconds : 0
+            let split = runner.lapTime(
+                consecutiveLap: consecutive,
+                accumulatedRunningSeconds: pick == runnerA.id ? runningA : runningB,
+                conditions: conditions
+            )
+            let penalty = previous != nil && previous != pick ? conditions.exchange.totalSeconds : 0
             if elapsed + split + penalty > RaceRules.durationSeconds { break }
 
             elapsed += split + penalty
@@ -376,9 +415,11 @@ enum StrategyBuilder {
             if pick == runnerA.id {
                 consecutiveA += 1
                 consecutiveB = 0
+                runningA += split
             } else {
                 consecutiveB += 1
                 consecutiveA = 0
+                runningB += split
             }
             previous = pick
             current = pick
@@ -391,13 +432,13 @@ enum StrategyBuilder {
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        exchangePenaltySeconds: Double
+        conditions: RaceConditions
     ) -> [UUID] {
         greedySequence(
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: startingRunnerID,
-            exchangePenaltySeconds: exchangePenaltySeconds
+            conditions: conditions
         )
     }
 }

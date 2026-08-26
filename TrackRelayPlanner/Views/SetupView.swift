@@ -10,6 +10,7 @@ struct SetupView: View {
                 RunnerSetupCard(runner: $store.runnerA, role: .you)
                 RunnerSetupCard(runner: $store.runnerB, role: .wife)
                 raceSetupCard
+                fuellingCard
                 previewCard
             }
             .padding()
@@ -66,6 +67,59 @@ struct SetupView: View {
             ValidationNotice(
                 issues: [RaceRules.exchangePenaltyIssue(store.exchangePenaltySeconds)].compactMap { $0 }
             )
+        }
+        .themedCard()
+    }
+
+    private var fuellingCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Fuelling")
+                .font(Theme.display(.title3))
+                .foregroundStyle(Theme.ink)
+            Text("Prompted at exchanges where you're free — every \(store.fuelPlan.feedEveryNHandoffs) or so.")
+                .font(Theme.body(.footnote))
+                .foregroundStyle(Theme.inkSoft)
+
+            Stepper(
+                value: $store.fuelPlan.carbsPerHourGrams,
+                in: RaceRules.carbsPerHourGramsRange,
+                step: RaceRules.carbsPerHourGramsStep
+            ) {
+                HStack {
+                    Text("Carbohydrate")
+                        .font(Theme.body(.subheadline))
+                        .foregroundStyle(Theme.inkSoft)
+                    Spacer()
+                    Text("\(Int(store.fuelPlan.carbsPerHourGrams)) g/hour")
+                        .font(Theme.numeric(.subheadline, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            .tint(Theme.sun)
+
+            Stepper(
+                value: $store.fuelPlan.fluidMlPerHour,
+                in: RaceRules.fluidMlPerHourRange,
+                step: RaceRules.fluidMlPerHourStep
+            ) {
+                HStack {
+                    Text("Fluid")
+                        .font(Theme.body(.subheadline))
+                        .foregroundStyle(Theme.inkSoft)
+                    Spacer()
+                    Text("\(Int(store.fuelPlan.fluidMlPerHour)) ml/hour")
+                        .font(Theme.numeric(.subheadline, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                }
+            }
+            .tint(Theme.sun)
+
+            // Fluid has no citation behind it the way the carb range does —
+            // flagged here rather than presented as if it were equally
+            // well-founded. See FuelPlan's doc comment.
+            Text("Fluid rate is a warm-weather estimate, not a fitted number.")
+                .font(Theme.body(.caption))
+                .foregroundStyle(Theme.driftwood)
         }
         .themedCard()
     }

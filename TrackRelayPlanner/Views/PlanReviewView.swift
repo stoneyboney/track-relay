@@ -44,6 +44,9 @@ struct PlanReviewView: View {
                 if let last = plan.legs.last {
                     summaryRow("Final legal lap ends at", TimeFormatting.clock(last.cumulativeSeconds))
                 }
+                if !plan.fuelPoints.isEmpty {
+                    summaryRow("Fuel points", "\(plan.fuelPoints.count) × \(Int(plan.fuelPoints[0].targetCarbsGrams)) g, \(Int(plan.fuelPoints[0].targetFluidMl)) ml")
+                }
             }
         }
         .themedCard()
@@ -102,6 +105,10 @@ private struct LapRow: View {
     let plan: RelayPlan
     let role: RunnerRole
 
+    private var isFuelPoint: Bool {
+        plan.fuelPoints.contains { $0.afterLapNumber == leg.lapNumber }
+    }
+
     var body: some View {
         HStack {
             RoundedRectangle(cornerRadius: 2)
@@ -109,9 +116,17 @@ private struct LapRow: View {
                 .frame(width: 4, height: 32)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Lap \(leg.lapNumber)")
-                    .font(Theme.body(.subheadline, weight: .semibold))
-                    .foregroundStyle(Theme.ink)
+                HStack(spacing: 6) {
+                    Text("Lap \(leg.lapNumber)")
+                        .font(Theme.body(.subheadline, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                    if isFuelPoint {
+                        Image(systemName: "fork.knife")
+                            .font(.caption)
+                            .foregroundStyle(Theme.oceanDeep)
+                            .accessibilityLabel("Fuel point")
+                    }
+                }
                 if let runner = plan.runner(for: leg.runnerID) {
                     RunnerBadge(runner: runner, role: role)
                 }
@@ -121,7 +136,7 @@ private struct LapRow: View {
                 Text(TimeFormatting.lapSplit(leg.splitSeconds))
                     .font(Theme.numeric(.subheadline, weight: .semibold))
                     .foregroundStyle(Theme.ink)
-                PaceLabel(lapSeconds: leg.splitSeconds)
+                PaceLabel(lapSeconds: leg.splitSeconds, metersPerLap: plan.conditions.metersPerCountedLap)
                 Text(TimeFormatting.clock(leg.cumulativeSeconds))
                     .font(Theme.numeric(.caption))
                     .foregroundStyle(Theme.driftwood)

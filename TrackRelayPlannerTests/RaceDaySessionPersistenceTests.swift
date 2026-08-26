@@ -10,7 +10,7 @@ final class RaceDaySessionPersistenceTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: 2,
+            conditions: .test(penalty: 2),
             strategy: .fixedBlocks,
             blockSizeA: 6,
             blockSizeB: 1

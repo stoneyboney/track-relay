@@ -15,7 +15,7 @@ final class OptimizerSearchRangeTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: penalty
+            conditions: .test(penalty: penalty)
         )
     }
 
@@ -24,7 +24,7 @@ final class OptimizerSearchRangeTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: penalty,
+            conditions: .test(penalty: penalty),
             strategy: .fixedBlocks,
             blockSizeA: blockA,
             blockSizeB: blockB
@@ -33,7 +33,7 @@ final class OptimizerSearchRangeTests: XCTestCase {
             runnerA: you,
             runnerB: wife,
             startingRunnerID: you.id,
-            exchangePenaltySeconds: penalty,
+            conditions: .test(penalty: penalty),
             lapRunnerIDs: sequence
         ).totalLaps
     }

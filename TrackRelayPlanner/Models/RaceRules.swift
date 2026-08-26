@@ -50,4 +50,20 @@ enum RaceRules {
 
     static let exchangePenaltyRange: ClosedRange<Double> = 0...5
     static let exchangePenaltyStep: Double = 0.5
+
+    // MARK: - Fuelling
+    //
+    // 60-90 g carbohydrate/hour is the standard endurance-nutrition range;
+    // fluid has no equivalent citation and is a reasonable warm-weather
+    // default rather than a fitted number — see `FuelPlan`'s doc comment.
+
+    static let carbsPerHourGramsRange: ClosedRange<Double> = 60...90
+    static let carbsPerHourGramsStep: Double = 5
+
+    static let fluidMlPerHourRange: ClosedRange<Double> = 300...800
+    static let fluidMlPerHourStep: Double = 50
+
+    /// "Every second or third handoff" — a small, fixed choice rather than a
+    /// derived one, so the spacing stays predictable race to race.
+    static let feedEveryNHandoffsRange: ClosedRange<Int> = 2...3
 }
