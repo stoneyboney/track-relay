@@ -51,6 +51,47 @@ enum RaceRules {
     static let exchangePenaltyRange: ClosedRange<Double> = 0...5
     static let exchangePenaltyStep: Double = 0.5
 
+    // MARK: - Lap distance
+    //
+    // The distance a *counted* lap actually covers. Nominal 400 m is lane 1;
+    // anything further out covers more ground for the same credited lap.
+    // Standard lane lengths, measured 30 cm from the inside line in lane 1 and
+    // 20 cm in the others.
+
+    static let laneDistances: [(lane: Int, meters: Double)] = [
+        (1, 400.0), (2, 407.7), (3, 415.3), (4, 423.0),
+        (5, 430.7), (6, 438.4), (7, 446.1), (8, 453.7),
+    ]
+
+    static let metersPerCountedLapRange: ClosedRange<Double> = 400...460
+
+    /// Options offered in Team setup: the eight lanes, plus whatever value is
+    /// currently set if it isn't one of them.
+    ///
+    /// The shipped default (428 m, inferred from the 2025 race) is deliberately
+    /// *not* labelled as a lane. That race can't distinguish outer-lane running
+    /// from a GPS overmeasure on the curves — see
+    /// `Physiology.defaultMetersPerCountedLap` — so calling it "lane 5" would
+    /// assert an interpretation the data doesn't support.
+    static func lapDistanceOptions(including current: Double) -> [Double] {
+        var values = laneDistances.map(\.meters)
+        if !values.contains(where: { abs($0 - current) < 0.05 }) {
+            values.append(current)
+            values.sort()
+        }
+        return values
+    }
+
+    static func laneLabel(forMeters meters: Double) -> String {
+        if let match = laneDistances.first(where: { abs($0.meters - meters) < 0.05 }) {
+            return "Lane \(match.lane)"
+        }
+        if abs(meters - Physiology.defaultMetersPerCountedLap) < 0.05 {
+            return "2025 measured"
+        }
+        return "Custom"
+    }
+
     // MARK: - Fuelling
     //
     // 60-90 g carbohydrate/hour is the standard endurance-nutrition range;

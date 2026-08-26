@@ -47,6 +47,31 @@ struct SetupView: View {
                 )
             }
 
+            VStack(alignment: .leading, spacing: 6) {
+                // The picker gets its own row rather than sharing one with the
+                // label: the longest option ("2025 measured · 428 m") wraps to
+                // two lines in a side-by-side layout and collides with the
+                // caption below it.
+                Text("Lap distance")
+                    .font(Theme.body(.subheadline))
+                    .foregroundStyle(Theme.inkSoft)
+                Picker("Lap distance", selection: $store.metersPerCountedLap) {
+                    ForEach(RaceRules.lapDistanceOptions(including: store.metersPerCountedLap), id: \.self) { meters in
+                        Text("\(RaceRules.laneLabel(forMeters: meters)) · \(String(format: "%.0f", meters)) m")
+                            .tag(meters)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(Theme.oceanDeep)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The single highest-leverage setting here: a counted lap in an
+                // outer lane covers more ground for the same credit, which is
+                // worth more laps than any rotation choice the app can make.
+                Text("A counted lap in lane 1 is 400 m. Further out covers more ground for the same lap.")
+                    .font(Theme.body(.caption))
+                    .foregroundStyle(Theme.driftwood)
+            }
+
             Stepper(
                 value: $store.exchangePenaltySeconds,
                 in: RaceRules.exchangePenaltyRange,
