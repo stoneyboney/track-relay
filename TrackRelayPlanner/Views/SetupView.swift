@@ -62,6 +62,10 @@ struct SetupView: View {
                 }
             }
             .tint(Theme.sun)
+
+            ValidationNotice(
+                issues: [RaceRules.exchangePenaltyIssue(store.exchangePenaltySeconds)].compactMap { $0 }
+            )
         }
         .themedCard()
     }

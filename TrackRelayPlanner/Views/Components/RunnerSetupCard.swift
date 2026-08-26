@@ -31,6 +31,8 @@ struct RunnerSetupCard: View {
                 row(label: "Fatigue per extra lap", value: "+\(TimeFormatting.lapSplit(runner.fatiguePerExtraLapSeconds))")
             }
             .tint(role.accent)
+
+            ValidationNotice(issues: runner.validationIssues)
         }
         .themedCard()
     }

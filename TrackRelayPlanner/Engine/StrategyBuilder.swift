@@ -48,7 +48,7 @@ enum StrategyBuilder {
     /// consecutive laps than could fit in the whole race. Derived from the
     /// race rather than hardcoded, so it adapts if the duration or paces change.
     static func maxUsefulBlock(for runner: Runner) -> Int {
-        let lapSeconds = max(RaceRules.minimumLapSeconds, runner.baseLapSeconds)
+        let lapSeconds = max(RaceRules.minimumLapSeconds, runner.effectiveBaseLapSeconds)
         let lapsThatFit = Int(RaceRules.durationSeconds / lapSeconds)
         return min(max(1, lapsThatFit), maxSearchedBlock)
     }
@@ -280,7 +280,7 @@ enum StrategyBuilder {
     private static func maxPossibleLaps(runnerA: Runner, runnerB: Runner) -> Int {
         let fastestLap = max(
             RaceRules.minimumLapSeconds,
-            min(runnerA.baseLapSeconds, runnerB.baseLapSeconds)
+            min(runnerA.effectiveBaseLapSeconds, runnerB.effectiveBaseLapSeconds)
         )
         let bound = Int(RaceRules.durationSeconds / fastestLap) + 1
         return min(max(1, bound), RaceRules.maxPlannedLaps)

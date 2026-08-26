@@ -28,6 +28,9 @@ enum RaceSimulator {
         completedLegs: [LapLeg],
         pendingLapRunnerIDs: [UUID]
     ) -> RaceSimulationResult {
+        // Clamp once at the boundary: a negative penalty would hand time back
+        // on every exchange. Runner paces are clamped by `Runner.lapTime`.
+        let exchangePenaltySeconds = RaceRules.effectiveExchangePenalty(exchangePenaltySeconds)
         let runners = [runnerA, runnerB]
         var elapsed = completedLegs.last?.cumulativeSeconds ?? 0
         var legs = completedLegs
