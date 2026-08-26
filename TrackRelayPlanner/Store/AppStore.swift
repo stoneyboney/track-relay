@@ -13,6 +13,11 @@ final class AppStore {
     var plan: RelayPlan?
     var raceSession: RaceDaySession?
 
+    /// Set by `optimizeStrategy()` when the winning block pattern sat on the
+    /// boundary of the searched range, so the UI can flag it as a possibly
+    /// truncated answer rather than a confident optimum.
+    private(set) var optimizerHitSearchEdge = false
+
     /// A saved in-progress race found at launch, waiting on a resume/discard
     /// decision. Deliberately not turned into `raceSession` automatically —
     /// an abandoned race shouldn't resurrect itself.
@@ -121,6 +126,7 @@ final class AppStore {
         strategyKind = optimized.strategy
         blockSizeA = optimized.blockSizeA
         blockSizeB = optimized.blockSizeB
+        optimizerHitSearchEdge = optimized.isAtSearchEdge
         plan = RelayPlan(
             id: UUID(),
             createdAt: Date(),

@@ -39,16 +39,49 @@ enum StrategyBuilder {
         }
     }
 
+    /// Hard ceiling on how wide the block search can get. The real bound comes
+    /// from the race (see `maxUsefulBlock(for:)`); this only stops a
+    /// pathologically fast lap time from deriving an enormous search space.
+    static let maxSearchedBlock = 60
+
+    /// The longest block worth considering for a runner: you cannot use more
+    /// consecutive laps than could fit in the whole race. Derived from the
+    /// race rather than hardcoded, so it adapts if the duration or paces change.
+    static func maxUsefulBlock(for runner: Runner) -> Int {
+        let lapSeconds = max(RaceRules.minimumLapSeconds, runner.baseLapSeconds)
+        let lapsThatFit = Int(RaceRules.durationSeconds / lapSeconds)
+        return min(max(1, lapsThatFit), maxSearchedBlock)
+    }
+
+    struct OptimizationResult {
+        var strategy: StrategyKind
+        var blockSizeA: Int
+        var blockSizeB: Int
+        var result: RaceSimulationResult
+        var searchedBlockA: ClosedRange<Int>
+        var searchedBlockB: ClosedRange<Int>
+
+        /// True when the winning block pattern sat on the boundary of what was
+        /// searched, which means a longer block might do better and this
+        /// shouldn't be presented as a confident optimum.
+        var isAtSearchEdge: Bool {
+            guard strategy == .fixedBlocks else { return false }
+            return blockSizeA == searchedBlockA.upperBound || blockSizeB == searchedBlockB.upperBound
+        }
+    }
+
     static func optimize(
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
         exchangePenaltySeconds: Double
-    ) -> (strategy: StrategyKind, blockSizeA: Int, blockSizeB: Int, result: RaceSimulationResult) {
+    ) -> OptimizationResult {
         var bestResult: RaceSimulationResult?
         var bestStrategy: StrategyKind = .alternateEveryLap
         var bestBlockA = 1
         var bestBlockB = 1
+        let rangeA = 1...maxUsefulBlock(for: runnerA)
+        let rangeB = 1...maxUsefulBlock(for: runnerB)
 
         let alternate = alternateSequence(
             runnerA: runnerA,
@@ -66,8 +99,8 @@ enum StrategyBuilder {
         bestResult = alternateResult
         bestStrategy = .alternateEveryLap
 
-        for blockA in 1...6 {
-            for blockB in 1...6 {
+        for blockA in rangeA {
+            for blockB in rangeB {
                 let sequence = blockSequence(
                     runnerA: runnerA,
                     runnerB: runnerB,
@@ -111,11 +144,13 @@ enum StrategyBuilder {
             bestBlockB = 1
         }
 
-        return (
-            bestStrategy,
-            bestBlockA,
-            bestBlockB,
-            bestResult ?? alternateResult
+        return OptimizationResult(
+            strategy: bestStrategy,
+            blockSizeA: bestBlockA,
+            blockSizeB: bestBlockB,
+            result: bestResult ?? alternateResult,
+            searchedBlockA: rangeA,
+            searchedBlockB: rangeB
         )
     }
 
@@ -211,7 +246,7 @@ enum StrategyBuilder {
         var consecutiveB = 0
         var previous: UUID?
 
-        while elapsed < RaceRules.durationSeconds && sequence.count < 250 {
+        while elapsed < RaceRules.durationSeconds && sequence.count < RaceRules.maxPlannedLaps {
             let pick = previous == nil ? current : other
             let consecutive = pick == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
             let runner = pick == runnerA.id ? runnerA : runnerB
@@ -236,6 +271,21 @@ enum StrategyBuilder {
         return sequence
     }
 
+    /// Upper bound on how many laps this pair could possibly complete: even if
+    /// the faster runner ran every lap with no fatigue and no handoffs, they'd
+    /// run out of clock here. `blockSequence` has no clock of its own, so this
+    /// is what stops it generating hundreds of laps that the simulator will
+    /// only discard — which matters because `optimize()` builds one sequence
+    /// per candidate pattern.
+    private static func maxPossibleLaps(runnerA: Runner, runnerB: Runner) -> Int {
+        let fastestLap = max(
+            RaceRules.minimumLapSeconds,
+            min(runnerA.baseLapSeconds, runnerB.baseLapSeconds)
+        )
+        let bound = Int(RaceRules.durationSeconds / fastestLap) + 1
+        return min(max(1, bound), RaceRules.maxPlannedLaps)
+    }
+
     private static func blockSequence(
         runnerA: Runner,
         runnerB: Runner,
@@ -243,11 +293,13 @@ enum StrategyBuilder {
         blockSizeA: Int,
         blockSizeB: Int
     ) -> [UUID] {
+        let limit = maxPossibleLaps(runnerA: runnerA, runnerB: runnerB)
         var sequence: [UUID] = []
+        sequence.reserveCapacity(limit)
         var current = startingRunnerID
         var blockRemaining = current == runnerA.id ? blockSizeA : blockSizeB
 
-        while sequence.count < 250 {
+        while sequence.count < limit {
             sequence.append(current)
             blockRemaining -= 1
             if blockRemaining == 0 {
@@ -258,6 +310,18 @@ enum StrategyBuilder {
         return sequence
     }
 
+    /// One-lap-lookahead heuristic: at every handoff point, hand the next lap
+    /// to whichever runner would finish it soonest, counting their accumulated
+    /// fatigue and the exchange penalty.
+    ///
+    /// Worth understanding before trusting it — being locally optimal every lap
+    /// does not make it globally optimal. When the runners' paces are far
+    /// apart, the faster runner's fatigued lap never becomes slower than the
+    /// slower runner's fresh lap plus the exchange penalty, so greedy simply
+    /// never hands off and degenerates into a solo run. That is why
+    /// `optimize()` brute-forces block patterns instead of trusting this, and
+    /// why its `StrategyKind` is surfaced as "Fastest overall (greedy)" rather
+    /// than as the optimum.
     private static func greedySequence(
         runnerA: Runner,
         runnerB: Runner,
@@ -272,7 +336,7 @@ enum StrategyBuilder {
         var consecutiveB = 0
         var previous: UUID?
 
-        while elapsed < RaceRules.durationSeconds && sequence.count < 250 {
+        while elapsed < RaceRules.durationSeconds && sequence.count < RaceRules.maxPlannedLaps {
             let other = current == runnerA.id ? runnerB.id : runnerA.id
 
             let pick: UUID

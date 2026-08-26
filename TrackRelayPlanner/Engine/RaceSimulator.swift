@@ -126,6 +126,14 @@ enum RaceSimulator {
         )
     }
 
+    /// Length of the runner's current unbroken streak of laps, counting back
+    /// from the end of `legs`.
+    ///
+    /// Fatigue is modelled per *consecutive* lap and resets whenever a runner
+    /// comes off the track, so resuming mid-race — or looking ahead to the next
+    /// lap — has to recover how deep into their current stint they already are.
+    /// Without this, a runner six laps into a block would be priced as if they
+    /// were fresh.
     static func countTrailingLaps(for runnerID: UUID, in legs: [LapLeg]) -> Int {
         var count = 0
         for leg in legs.reversed() {

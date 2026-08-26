@@ -33,18 +33,35 @@ struct StrategyLabView: View {
 
             if store.strategyKind == .fixedBlocks {
                 Divider()
-                Stepper(value: $store.blockSizeA, in: 1...8) {
+                // Bounds match what the optimizer searches, so any pattern it
+                // can pick is also one you can dial in and edit by hand.
+                Stepper(value: $store.blockSizeA, in: 1...StrategyBuilder.maxUsefulBlock(for: store.runnerA)) {
                     row(label: "\(possessive(store.runnerA.name)) block", value: "\(store.blockSizeA) laps", role: .you)
                 }
                 .tint(RunnerRole.you.accent)
 
-                Stepper(value: $store.blockSizeB, in: 1...8) {
+                Stepper(value: $store.blockSizeB, in: 1...StrategyBuilder.maxUsefulBlock(for: store.runnerB)) {
                     row(label: "\(possessive(store.runnerB.name)) block", value: "\(store.blockSizeB) laps", role: .wife)
                 }
                 .tint(RunnerRole.wife.accent)
             }
         }
         .themedCard()
+    }
+
+    @ViewBuilder
+    private var searchEdgeNotice: some View {
+        if store.optimizerHitSearchEdge {
+            Label(
+                "The best pattern found sits at the edge of the searched range, so a longer block may do better. Treat this as a floor, not a confident optimum.",
+                systemImage: "exclamationmark.triangle.fill"
+            )
+            .font(Theme.body(.footnote, weight: .semibold))
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Theme.sun.opacity(0.25), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
     }
 
     private var actionsCard: some View {
@@ -107,6 +124,8 @@ struct StrategyLabView: View {
 
             BaselineDeltaBadge(totalLaps: result.totalLaps)
 
+            searchEdgeNotice
+
             HStack(spacing: 16) {
                 StrategyStatTile(label: "Distance", value: TimeFormatting.distance(kilometers: result.totalKilometers), role: .you)
                 StrategyStatTile(label: "Time remaining", value: TimeFormatting.clock(result.secondsRemaining), role: .wife)
@@ -142,8 +161,21 @@ struct StrategyLabView: View {
             runnerB: store.runnerB,
             startingRunnerID: store.effectiveStartingRunnerID,
             exchangePenaltySeconds: store.exchangePenaltySeconds,
-            blockSizeB: store.blockSizeB
+            blockSizeB: store.blockSizeB,
+            stintRange: sensitivityRange
         )
+    }
+
+    /// Always wide enough to include the current stint — the optimizer can pick
+    /// a block well past the old fixed 1...10 window, and a chart that can't
+    /// show the selected value is worse than useless. Capped so the bars stay
+    /// readable on a phone.
+    private var sensitivityRange: ClosedRange<Int> {
+        let upper = min(
+            StrategyBuilder.maxUsefulBlock(for: store.runnerA),
+            max(12, store.blockSizeA + 2)
+        )
+        return 1...max(2, upper)
     }
 
     private func row(label: String, value: String, role: RunnerRole) -> some View {
