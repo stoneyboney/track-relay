@@ -1,10 +1,18 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var store = AppStore()
+    @Bindable var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
+        #if os(macOS)
+        macBody
+        #else
+        iOSBody
+        #endif
+    }
+
+    private var iOSBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -44,7 +52,9 @@ struct ContentView: View {
                 .padding()
             }
             .background(Theme.sand.ignoresSafeArea())
+            #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
+            #endif
         }
         .onChange(of: scenePhase) { _, phase in
             // Backstop for setup edits, which aren't individually persisted.
@@ -52,6 +62,44 @@ struct ContentView: View {
             if phase != .active { store.save() }
         }
     }
+
+    #if os(macOS)
+    @State private var selection: HomeSection? = .strategy
+
+    private var macBody: some View {
+        NavigationSplitView {
+            List(HomeSection.allCases, selection: $selection) { section in
+                Label(section.title, systemImage: section.icon)
+            }
+            .navigationTitle("Relay strategy")
+        } detail: {
+            NavigationStack {
+                detailView(for: selection ?? .strategy)
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { store.save() }
+        }
+    }
+
+    @ViewBuilder
+    private func detailView(for section: HomeSection) -> some View {
+        switch section {
+        case .teamSetup:
+            SetupView(store: store)
+        case .strategy:
+            StrategyLabView(store: store)
+        case .racePlan:
+            if let plan = store.plan {
+                PlanReviewView(plan: plan)
+            } else {
+                PlanPlaceholderView(store: store)
+            }
+        case .raceDay:
+            RaceDayEntryView(store: store)
+        }
+    }
+    #endif
 
     private var header: some View {
         ZStack(alignment: .topTrailing) {
@@ -82,6 +130,32 @@ struct ContentView: View {
         .padding(.bottom, 4)
     }
 }
+
+#if os(macOS)
+private enum HomeSection: String, CaseIterable, Identifiable {
+    case teamSetup, strategy, racePlan, raceDay
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .teamSetup: "Team setup"
+        case .strategy: "Strategy"
+        case .racePlan: "Race plan"
+        case .raceDay: "Race day"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .teamSetup: "person.2.fill"
+        case .strategy: "chart.bar.fill"
+        case .racePlan: "list.bullet.clipboard.fill"
+        case .raceDay: "flag.checkered"
+        }
+    }
+}
+#endif
 
 private struct HomeNavCard: View {
     let icon: String

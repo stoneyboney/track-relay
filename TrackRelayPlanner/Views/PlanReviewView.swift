@@ -2,7 +2,15 @@ import SwiftUI
 
 struct PlanReviewView: View {
     let plan: RelayPlan
-    @State private var showAllLaps = false
+    @State private var showAllLaps: Bool
+
+    /// `initialShowAllLaps` lets the print/PDF path (which wants the full
+    /// lap list, not the on-screen default of the first 20) opt in without
+    /// adding a second view.
+    init(plan: RelayPlan, initialShowAllLaps: Bool = false) {
+        self.plan = plan
+        self._showAllLaps = State(initialValue: initialShowAllLaps)
+    }
 
     var body: some View {
         ScrollView {

@@ -154,6 +154,12 @@ def main() -> None:
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
+    },
+    {
+      "filename" : "AppIcon.png",
+      "idiom" : "universal",
+      "platform" : "macos",
+      "size" : "1024x1024"
     }
   ],
   "info" : {

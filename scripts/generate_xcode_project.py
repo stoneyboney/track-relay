@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate TrackRelayPlanner.xcodeproj for the iOS MVP."""
+"""Generate TrackRelayPlanner.xcodeproj — a multiplatform app (iOS + macOS)."""
 
 from pathlib import Path
 import os
@@ -376,19 +376,27 @@ pbxproj = f"""// !$*UTF8*$!
 \t\t\t\tCURRENT_PROJECT_VERSION = 1;
 \t\t\t\tDEVELOPMENT_TEAM = "{DEVELOPMENT_TEAM}";
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
-\t\t\t\tINFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-\t\t\t\tINFOPLIST_KEY_UILaunchScreen_Generation = YES;
-\t\t\t\tINFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphoneos*]" = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphonesimulator*]" = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_LSApplicationCategoryType[sdk=macosx*]" = "public.app-category.sports";
 \t\t\t\tLD_RUNPATH_SEARCH_PATHS = (
 \t\t\t\t\t"$(inherited)",
 \t\t\t\t\t"@executable_path/Frameworks",
 \t\t\t\t);
+\t\t\t\tMACOSX_DEPLOYMENT_TARGET = 14.0;
 \t\t\t\tMARKETING_VERSION = 1.0;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.trackrelay.planner;
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t\tSDKROOT = auto;
+\t\t\t\tSUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
 \t\t\t\tSWIFT_VERSION = 5.0;
-\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";
+\t\t\t\t"TARGETED_DEVICE_FAMILY[sdk=iphoneos*]" = "1,2";
+\t\t\t\t"TARGETED_DEVICE_FAMILY[sdk=iphonesimulator*]" = "1,2";
 \t\t\t}};
 \t\t\tname = Debug;
 \t\t}};
@@ -400,19 +408,27 @@ pbxproj = f"""// !$*UTF8*$!
 \t\t\t\tCURRENT_PROJECT_VERSION = 1;
 \t\t\t\tDEVELOPMENT_TEAM = "{DEVELOPMENT_TEAM}";
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
-\t\t\t\tINFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-\t\t\t\tINFOPLIST_KEY_UILaunchScreen_Generation = YES;
-\t\t\t\tINFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphoneos*]" = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphonesimulator*]" = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_LSApplicationCategoryType[sdk=macosx*]" = "public.app-category.sports";
 \t\t\t\tLD_RUNPATH_SEARCH_PATHS = (
 \t\t\t\t\t"$(inherited)",
 \t\t\t\t\t"@executable_path/Frameworks",
 \t\t\t\t);
+\t\t\t\tMACOSX_DEPLOYMENT_TARGET = 14.0;
 \t\t\t\tMARKETING_VERSION = 1.0;
 \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.trackrelay.planner;
 \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t\tSDKROOT = auto;
+\t\t\t\tSUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 \t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;
 \t\t\t\tSWIFT_VERSION = 5.0;
-\t\t\t\tTARGETED_DEVICE_FAMILY = "1,2";
+\t\t\t\t"TARGETED_DEVICE_FAMILY[sdk=iphoneos*]" = "1,2";
+\t\t\t\t"TARGETED_DEVICE_FAMILY[sdk=iphonesimulator*]" = "1,2";
 \t\t\t}};
 \t\t\tname = Release;
 \t\t}};

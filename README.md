@@ -1,6 +1,6 @@
 # Track Relay Planner
 
-iOS app for planning and running a **2-person track relay**: **10,000 seconds** on a **400 m** track. Runners exchange on the **back straight** after full laps. **Partial laps do not count.**
+iOS and macOS app for planning and running a **2-person track relay**: **10,000 seconds** on a **400 m** track. Runners exchange on the **back straight** after full laps. **Partial laps do not count.**
 
 ## Features
 
@@ -10,6 +10,7 @@ iOS app for planning and running a **2-person track relay**: **10,000 seconds** 
 - **Race plan** — full lap-by-lap timeline with projected splits, and which exchanges are fuel points
 - **Race day** — huge glanceable current-runner/lap display, an ahead/behind-plan indicator, a **live projection** re-forecast from your actual splits, a one-tap fuel prompt at scheduled exchanges, a full-width banner when a lap won't fit in the time left, a hold-to-confirm end-race control (so a mistap can't end the race), and the screen stays awake while the race is running
 - **Crash-safe race** — an in-progress race survives an app kill; setup survives between launches
+- **Native on macOS too** — one codebase, a real Mac app: a sidebar in place of the phone's nav cards, Team setup as a proper ⌘,-Settings window, and printing/exporting the race plan as a PDF via the system print panel — see [macOS](#macos)
 
 ## The fatigue model
 
@@ -116,6 +117,25 @@ Lap times, fatigue, and exchange penalty are clamped to a workable range in the 
 
 Every stepper's `in:` range is a named constant on `RaceRules` (`lapSecondsRange`, `fatigueSecondsRange`, `exchangePenaltyRange`, `carbsPerHourGramsRange`, `fluidMlPerHourRange`, `feedEveryNHandoffsRange`, `maxConsecutiveLapsRange`) rather than a literal in the view. This exists because of a real bug: the lap-time stepper once carried its own `45...180 s` range while the shipped default was `259 s`, so that runner's lap time couldn't be edited at all — the UI's range and the model's clamp (`20...900 s`) had drifted apart without anything comparing them. `lapSecondsRange` is now defined as exactly `minimumLapSeconds...maximumLapSeconds`, so the UI can always reach any value the engine accepts, and `SetupRangeTests` asserts every shipped default falls inside the control that edits it.
 
+## macOS
+
+The Xcode project is a genuine **multiplatform target** — one target, one scheme, two destinations — not Mac Catalyst and not a second duplicated target. `scripts/generate_xcode_project.py` sets `SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx"` and `SDKROOT = auto` on the app target, with the handful of iOS-only build settings (`TARGETED_DEVICE_FAMILY`, the `INFOPLIST_KEY_UI*` scene/launch-screen/orientation keys) scoped to iOS SDKs via Xcode's `[sdk=iphoneos*]` conditional-setting syntax so they don't leak into the Mac build. The test target stays iOS-only — there's no platform-specific logic under test, so running the suite once is enough.
+
+Almost none of the app needed to change to run natively:
+
+- **`KeepAwake`** (`TrackRelayPlanner/Support/KeepAwake.swift`) is the one piece of platform-divergent *behaviour*, not just UI — it keeps the screen from sleeping during a live race using `UIApplication.isIdleTimerDisabled` on iOS and an `NSProcessInfo` activity token on macOS, hidden behind one call so `RaceDayView` doesn't know which platform it's on.
+- Two `#if os(iOS)` guards cover the rest: `ContentView`'s `.navigationBarTitleDisplayMode` (a modifier that doesn't exist on macOS) and the window's default size hint on macOS (phone-first layouts would otherwise open in an arbitrary AppKit-default window size).
+
+Three deliberately Mac-native additions, not present on iOS:
+
+- **Sidebar home screen.** `ContentView` splits its `body` by platform — iOS keeps the existing scrollable list of nav cards; macOS gets a `NavigationSplitView` with the same four sections (Team setup, Strategy, Race plan, Race day) as a sidebar list, the pattern Mail/Notes/Reminders use. The iOS-only hero header/tagline doesn't reappear here — the sidebar *is* the navigation, and repeating a marketing splash in the detail pane on every selection would be noise.
+- **Settings scene (⌘,).** Team setup reuses `SetupView` unchanged inside a `Settings { }` scene, so paces/fatigue/exchange penalty/lane/consecutive-lap cap live where a Mac user expects to find them, sharing the same `AppStore` (and the same `save()` path) as the main window.
+- **Print / export the race plan as PDF (⌘P).** `NSPrintOperation` against an `NSHostingView` wrapping `PlanReviewView` (forced to show every lap, not just the on-screen default of 20) gets PDF export for free — every macOS print panel has a "PDF" button — so there's no separate export code path, just one print command.
+
+One correctness fix that came out of adding the above: macOS's default ⌘N ("New Window") is removed (`CommandGroup(replacing: .newItem) { }`). `AppStore` is a single `@State` instance owned by `TrackRelayPlannerApp` and shared by the main window and the Settings scene; a second window from ⌘N would have owned a second, independent `AppStore` that silently drifted from the first — edits in one window wouldn't appear in the other until relaunch. One store, one window, no ambiguity about which one is current.
+
+Run it: open the project in Xcode, switch the destination picker to **My Mac**, and hit Run — or from the command line, `xcodebuild build -scheme TrackRelayPlanner -destination 'platform=macOS'`.
+
 ## Design
 
 Retheme with a Lilo & Stitch–inspired palette — ocean for you, hibiscus for your teammate — defined as semantic tokens in `TrackRelayPlanner/Theme/Theme.swift` and backed by the asset catalog. The app is locked to light mode (no dark variant). Type uses the closest system font equivalents rather than bundled fonts: New York (serif) for display headings, SF Pro Rounded for body text, SF Mono for numerics.
@@ -136,7 +156,7 @@ Retheme with a Lilo & Stitch–inspired palette — ocean for you, hibiscus for 
    ```
 
 4. Select your **Development Team** in the TrackRelayPlanner target (Signing & Capabilities).
-5. Run on an iPhone simulator or device (iOS 17+). Use **iPhone 17** or any available iOS 17+ simulator.
+5. Pick a destination and Run: an iPhone simulator or device (iOS 17+ — use **iPhone 17** or any available iOS 17+ simulator), or **My Mac** (macOS 14+) for the native Mac app — see [macOS](#macos).
 
 ## Run on a physical device
 
@@ -191,6 +211,9 @@ The resulting `project.pbxproj` is **not tracked in git**. It's derived entirely
 python3 scripts/generate_app_icon.py
 xcodebuild build -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
+
+# or natively on macOS
+xcodebuild build -scheme TrackRelayPlanner -destination 'platform=macOS'
 ```
 
 ## Run tests

@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct RaceDayView: View {
     @Bindable var session: RaceDaySession
@@ -34,13 +33,13 @@ struct RaceDayView: View {
             session.updateElapsed(from: date)
         }
         .onAppear {
-            UIApplication.shared.isIdleTimerDisabled = session.isRunning
+            KeepAwake.set(session.isRunning)
         }
         .onChange(of: session.isRunning) { _, isRunning in
-            UIApplication.shared.isIdleTimerDisabled = isRunning
+            KeepAwake.set(isRunning)
         }
         .onDisappear {
-            UIApplication.shared.isIdleTimerDisabled = false
+            KeepAwake.set(false)
         }
     }
 
