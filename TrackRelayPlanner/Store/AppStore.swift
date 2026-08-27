@@ -4,13 +4,20 @@ import Observation
 @Observable
 final class AppStore {
     /// Base pace is seconds per **400 m**, not per counted lap — see
-    /// `Runner.baseLapSeconds`. 130 s is a 2:10 target lap; the counted-lap
-    /// time the engine derives from it depends on the lane.
+    /// `Runner.baseLapSeconds`. 138 s (2:18) is a deliberately conservative
+    /// long-stint reference, not a fresh-legs target: a threshold-derived
+    /// number (CP/LTHR project a 3:48 marathon) overshoots by the same margin
+    /// this athlete's actual marathon PB (4:12:33) undershoots it — speed
+    /// isn't the limiter, holding pace past two hours is, and deriving a
+    /// target from threshold values ignores exactly that. `stintRecovery`
+    /// below means a short stint reads faster than this number, which is the
+    /// point: 138 is what a long, unbroken stint costs, not a ceiling.
     var runnerA = Runner(
         name: "You",
-        baseLapSeconds: 130,
+        baseLapSeconds: 138,
         fatiguePerExtraLapSeconds: 0.3,
-        durabilityCurve: .linearFit2025
+        durabilityCurve: .linearFit2025,
+        stintRecovery: .provisional
     )
 
     /// No durability curve, deliberately. She covers ~4 km across the whole
