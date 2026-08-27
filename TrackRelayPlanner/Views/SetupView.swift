@@ -125,7 +125,7 @@ struct SetupView: View {
             Text("Fuelling")
                 .font(Theme.display(.title3))
                 .foregroundStyle(Theme.ink)
-            Text("Prompted at exchanges where you're free — every \(store.fuelPlan.feedEveryNHandoffs) or so.")
+            Text(feedSpacingDescription)
                 .font(Theme.body(.footnote))
                 .foregroundStyle(Theme.inkSoft)
 
@@ -203,6 +203,15 @@ struct SetupView: View {
             get: { store.effectiveStartingRunnerID },
             set: { store.startingRunnerID = $0 }
         )
+    }
+
+    /// "Every 1 exchanges" reads as a typo, not a setting — spell out the
+    /// n = 1 case in words rather than let the number stand for itself.
+    private var feedSpacingDescription: String {
+        let n = store.fuelPlan.feedEveryNHandoffs
+        return n <= 1
+            ? "Prompted at every exchange where you're free."
+            : "Prompted at exchanges where you're free — every \(n) or so."
     }
 }
 
