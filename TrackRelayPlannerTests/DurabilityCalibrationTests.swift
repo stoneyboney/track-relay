@@ -124,8 +124,9 @@ final class DurabilityCalibrationTests: XCTestCase {
         let walker = Runner(name: "Wife", baseLapSeconds: 259, durabilityCurve: nil)
         let conditions = RaceConditions(exchange: ExchangeCost(handoffSeconds: 0))
 
-        let first = walker.lapTime(consecutiveLap: 1, accumulatedRunningSeconds: 0, conditions: conditions)
-        let last = walker.lapTime(consecutiveLap: 1, accumulatedRunningSeconds: 10_000, conditions: conditions)
+        // plannedStintLaps: 1 — a curve-less runner must hold pace exactly even at the maximum short-stint credit a `stintRecovery` curve could ever give, which is a real assertion here only because she has none.
+        let first = walker.lapTime(consecutiveLap: 1, plannedStintLaps: 1, accumulatedRunningSeconds: 0, conditions: conditions)
+        let last = walker.lapTime(consecutiveLap: 1, plannedStintLaps: 1, accumulatedRunningSeconds: 10_000, conditions: conditions)
 
         XCTAssertEqual(first, last, accuracy: 0.0001)
         XCTAssertEqual(first, 259 * conditions.lapDistanceFactor, accuracy: 0.0001)
@@ -140,8 +141,8 @@ final class DurabilityCalibrationTests: XCTestCase {
         let lane1 = RaceConditions(metersPerCountedLap: 400)
         let outer = RaceConditions(metersPerCountedLap: 428)
 
-        XCTAssertEqual(runner.lapTime(consecutiveLap: 1, accumulatedRunningSeconds: 0, conditions: lane1), 130, accuracy: 0.0001)
-        XCTAssertEqual(runner.lapTime(consecutiveLap: 1, accumulatedRunningSeconds: 0, conditions: outer), 139.1, accuracy: 0.05)
+        XCTAssertEqual(runner.lapTime(consecutiveLap: 1, plannedStintLaps: 1, accumulatedRunningSeconds: 0, conditions: lane1), 130, accuracy: 0.0001)
+        XCTAssertEqual(runner.lapTime(consecutiveLap: 1, plannedStintLaps: 1, accumulatedRunningSeconds: 0, conditions: outer), 139.1, accuracy: 0.05)
     }
 
     /// Decay is driven by the runner's own running time, not the race clock.
