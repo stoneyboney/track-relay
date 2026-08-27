@@ -31,6 +31,16 @@ final class AppStore {
     var exchangePenaltySeconds: Double = 2
     var metersPerCountedLap: Double = Physiology.defaultMetersPerCountedLap
     var fuelPlan: FuelPlan = .default
+
+    /// A practical ceiling on consecutive laps for either runner, independent
+    /// of `StintRecoveryCurve`. The curve makes a long stint cost a little
+    /// more; it was never going to make one unattractive on its own, since a
+    /// few seconds a lap doesn't outweigh saved handoff overhead at the scale
+    /// this race runs at. This is the guardrail for everything the curve
+    /// doesn't model: fuelling logistics, mental tolerance, a bathroom break,
+    /// and a teammate who is a participant rather than a rounding error.
+    var maxConsecutiveLaps: Int = RaceRules.defaultMaxConsecutiveLaps
+
     var strategyKind: StrategyKind = .optimized
     var blockSizeA: Int = 2
     var blockSizeB: Int = 2
@@ -41,6 +51,12 @@ final class AppStore {
     /// boundary of the searched range, so the UI can flag it as a possibly
     /// truncated answer rather than a confident optimum.
     private(set) var optimizerHitSearchEdge = false
+
+    /// Set by `optimizeStrategy()` when the winning block pattern is pinned by
+    /// `maxConsecutiveLaps` specifically, distinct from `optimizerHitSearchEdge`
+    /// — the two call for different messages ("this is a physiological
+    /// boundary" versus "raise your own limit if you want more").
+    private(set) var optimizerHitConsecutiveLapCap = false
 
     /// A saved in-progress race found at launch, waiting on a resume/discard
     /// decision. Deliberately not turned into `raceSession` automatically —
@@ -63,6 +79,7 @@ final class AppStore {
             exchangePenaltySeconds = saved.exchangePenaltySeconds
             metersPerCountedLap = saved.metersPerCountedLap
             fuelPlan = saved.fuelPlan
+            maxConsecutiveLaps = saved.maxConsecutiveLaps
             strategyKind = saved.strategyKind
             blockSizeA = saved.blockSizeA
             blockSizeB = saved.blockSizeB
@@ -101,6 +118,7 @@ final class AppStore {
             exchangePenaltySeconds: exchangePenaltySeconds,
             metersPerCountedLap: metersPerCountedLap,
             fuelPlan: fuelPlan,
+            maxConsecutiveLaps: maxConsecutiveLaps,
             strategyKind: strategyKind,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB
@@ -159,12 +177,14 @@ final class AppStore {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: effectiveStartingRunnerID,
-            conditions: conditions
+            conditions: conditions,
+            maxConsecutiveLaps: maxConsecutiveLaps
         )
         strategyKind = optimized.strategy
         blockSizeA = optimized.blockSizeA
         blockSizeB = optimized.blockSizeB
         optimizerHitSearchEdge = optimized.isAtSearchEdge
+        optimizerHitConsecutiveLapCap = optimized.isAtConsecutiveLapCap
         plan = RelayPlan(
             id: UUID(),
             createdAt: Date(),

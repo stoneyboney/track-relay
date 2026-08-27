@@ -100,6 +100,11 @@ final class SetupRangeTests: XCTestCase {
         XCTAssertTrue(RaceRules.feedEveryNHandoffsRange.contains(store.fuelPlan.feedEveryNHandoffs))
     }
 
+    func testDefaultMaxConsecutiveLapsIsInsideTheEditableRange() {
+        let store = freshStore()
+        XCTAssertTrue(RaceRules.maxConsecutiveLapsRange.contains(store.maxConsecutiveLaps))
+    }
+
     // MARK: - UI and model bounds must not drift apart again
 
     /// The root cause was two different numbers for the same limit. Keeping

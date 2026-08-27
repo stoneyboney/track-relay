@@ -64,6 +64,7 @@ enum StrategyBuilder {
         var result: RaceSimulationResult
         var searchedBlockA: ClosedRange<Int>
         var searchedBlockB: ClosedRange<Int>
+        var maxConsecutiveLaps: Int
 
         /// True when the winning block pattern sat on the boundary of what was
         /// searched, which means a longer block might do better and this
@@ -72,20 +73,31 @@ enum StrategyBuilder {
             guard strategy == .fixedBlocks else { return false }
             return blockSizeA == searchedBlockA.upperBound || blockSizeB == searchedBlockB.upperBound
         }
+
+        /// True when the winning block size is pinned by the practical
+        /// consecutive-lap limit rather than by how many laps could physically
+        /// fit in the race. Distinguished from `isAtSearchEdge` because the
+        /// two call for different reactions: "this is a hard physiological
+        /// boundary" versus "raise your own limit if you want more."
+        var isAtConsecutiveLapCap: Bool {
+            guard strategy == .fixedBlocks else { return false }
+            return blockSizeA == maxConsecutiveLaps || blockSizeB == maxConsecutiveLaps
+        }
     }
 
     static func optimize(
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        conditions: RaceConditions
+        conditions: RaceConditions,
+        maxConsecutiveLaps: Int = maxSearchedBlock
     ) -> OptimizationResult {
         var bestResult: RaceSimulationResult?
         var bestStrategy: StrategyKind = .alternateEveryLap
         var bestBlockA = 1
         var bestBlockB = 1
-        let rangeA = 1...maxUsefulBlock(for: runnerA)
-        let rangeB = 1...maxUsefulBlock(for: runnerB)
+        let rangeA = 1...min(maxUsefulBlock(for: runnerA), maxConsecutiveLaps)
+        let rangeB = 1...min(maxUsefulBlock(for: runnerB), maxConsecutiveLaps)
 
         let alternate = alternateSequence(
             runnerA: runnerA,
@@ -154,7 +166,8 @@ enum StrategyBuilder {
             blockSizeB: bestBlockB,
             result: bestResult ?? alternateResult,
             searchedBlockA: rangeA,
-            searchedBlockB: rangeB
+            searchedBlockB: rangeB,
+            maxConsecutiveLaps: maxConsecutiveLaps
         )
     }
 

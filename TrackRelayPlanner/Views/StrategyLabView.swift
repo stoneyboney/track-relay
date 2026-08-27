@@ -35,12 +35,20 @@ struct StrategyLabView: View {
                 Divider()
                 // Bounds match what the optimizer searches, so any pattern it
                 // can pick is also one you can dial in and edit by hand.
-                Stepper(value: $store.blockSizeA, in: 1...StrategyBuilder.maxUsefulBlock(for: store.runnerA)) {
+                // Capped by maxConsecutiveLaps as well as the physiological
+                // bound — the same min() the optimizer applies.
+                Stepper(
+                    value: $store.blockSizeA,
+                    in: 1...min(StrategyBuilder.maxUsefulBlock(for: store.runnerA), store.maxConsecutiveLaps)
+                ) {
                     row(label: "\(possessive(store.runnerA.name)) block", value: "\(store.blockSizeA) laps", role: .you)
                 }
                 .tint(RunnerRole.you.accent)
 
-                Stepper(value: $store.blockSizeB, in: 1...StrategyBuilder.maxUsefulBlock(for: store.runnerB)) {
+                Stepper(
+                    value: $store.blockSizeB,
+                    in: 1...min(StrategyBuilder.maxUsefulBlock(for: store.runnerB), store.maxConsecutiveLaps)
+                ) {
                     row(label: "\(possessive(store.runnerB.name)) block", value: "\(store.blockSizeB) laps", role: .wife)
                 }
                 .tint(RunnerRole.wife.accent)
@@ -49,9 +57,24 @@ struct StrategyLabView: View {
         .themedCard()
     }
 
+    /// Two different notices for two different constraints, because they call
+    /// for different reactions. The consecutive-lap cap is checked first: when
+    /// it's binding, `isAtSearchEdge` is also true (the cap is whichever bound
+    /// the search actually used), so showing both would be redundant and the
+    /// generic one would misname the reason.
     @ViewBuilder
     private var searchEdgeNotice: some View {
-        if store.optimizerHitSearchEdge {
+        if store.optimizerHitConsecutiveLapCap {
+            Label(
+                "Capped by your consecutive-lap limit of \(store.maxConsecutiveLaps). Raising it in Team setup might project more laps — this isn't a physiological boundary.",
+                systemImage: "arrow.up.to.line"
+            )
+            .font(Theme.body(.footnote, weight: .semibold))
+            .foregroundStyle(Theme.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Theme.sun.opacity(0.25), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        } else if store.optimizerHitSearchEdge {
             Label(
                 "The best pattern found sits at the edge of the searched range, so a longer block may do better. Treat this as a floor, not a confident optimum.",
                 systemImage: "exclamationmark.triangle.fill"

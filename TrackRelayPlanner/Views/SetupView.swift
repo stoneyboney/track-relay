@@ -92,6 +92,30 @@ struct SetupView: View {
             ValidationNotice(
                 issues: [RaceRules.exchangePenaltyIssue(store.exchangePenaltySeconds)].compactMap { $0 }
             )
+
+            VStack(alignment: .leading, spacing: 6) {
+                Stepper(
+                    value: $store.maxConsecutiveLaps,
+                    in: RaceRules.maxConsecutiveLapsRange
+                ) {
+                    HStack {
+                        Text("Max consecutive laps")
+                            .font(Theme.body(.subheadline))
+                            .foregroundStyle(Theme.inkSoft)
+                        Spacer()
+                        Text("\(store.maxConsecutiveLaps)")
+                            .font(Theme.numeric(.subheadline, weight: .bold))
+                            .foregroundStyle(Theme.ink)
+                    }
+                }
+                .tint(Theme.sun)
+                // A guardrail for what no curve models: fuelling logistics,
+                // mental tolerance for laps of a 400 m oval, a bathroom break,
+                // and a teammate who is a participant, not a rounding error.
+                Text("A practical limit, not a physiological one — applies to both runners.")
+                    .font(Theme.body(.caption))
+                    .foregroundStyle(Theme.driftwood)
+            }
         }
         .themedCard()
     }

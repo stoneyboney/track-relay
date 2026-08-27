@@ -106,5 +106,18 @@ enum RaceRules {
 
     /// "Every second or third handoff" — a small, fixed choice rather than a
     /// derived one, so the spacing stays predictable race to race.
-    static let feedEveryNHandoffsRange: ClosedRange<Int> = 2...3
+    static let feedEveryNHandoffsRange: ClosedRange<Int> = 1...3
+
+    // MARK: - Consecutive-lap cap
+    //
+    // A guardrail for constraints no physiological curve captures: fuelling
+    // logistics, mental tolerance for laps of a 400 m oval, needing a
+    // bathroom, and the fact that a teammate is a participant, not a
+    // rounding error the optimizer is free to minimise toward zero laps.
+    // `StintRecoveryCurve` makes long stints cost a little more; it was never
+    // going to make them unattractive on its own, and this is the mechanism
+    // that actually keeps a recommended rotation runnable.
+
+    static let maxConsecutiveLapsRange: ClosedRange<Int> = 1...40
+    static let defaultMaxConsecutiveLaps = 10
 }
