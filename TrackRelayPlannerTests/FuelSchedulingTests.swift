@@ -31,11 +31,22 @@ final class FuelSchedulingTests: XCTestCase {
     }
 
     func testFuelPointsLandOnTheFuelledRunnersLastLapBeforeAHandoff() {
-        let p = plan()
+        let p = plan(fuelPlan: FuelPlan(carbsPerHourGrams: 75, fluidMlPerHour: 500, feedEveryNHandoffs: 2))
         let reference = referenceCandidates(p.legs, fuelledID: you.id)
         let expected = stride(from: 0, to: reference.count, by: 2).map { reference[$0] }
 
         XCTAssertEqual(p.fuelPoints.map(\.afterLapNumber), expected)
+    }
+
+    /// The shipped default: a 10-lap capped stint is already a ~23-minute gap
+    /// at this pace, long enough that every exchange needs to be a fuel
+    /// point, not every second one — see `FuelPlan.default`'s doc comment.
+    func testDefaultSpacingPromptsAtEveryCandidateHandoff() {
+        let p = plan()
+        let reference = referenceCandidates(p.legs, fuelledID: you.id)
+
+        XCTAssertEqual(FuelPlan.default.feedEveryNHandoffs, 1)
+        XCTAssertEqual(p.fuelPoints.map(\.afterLapNumber), reference)
     }
 
     func testSpacingOfThreeSkipsMoreHandoffsThanSpacingOfTwo() {

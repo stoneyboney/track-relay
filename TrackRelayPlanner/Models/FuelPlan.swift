@@ -13,14 +13,17 @@ struct FuelPlan: Codable, Equatable, Hashable {
     var fluidMlPerHour: Double
 
     /// Feed windows are the *other* runner's stints — the ~4:20 stretches
-    /// this runner is stationary and not breathing hard. Prompting at every
-    /// single one would be excessive, so this skips N−1 of every N before
-    /// prompting, batching the dose accordingly so the total across the whole
+    /// this runner is stationary and not breathing hard. At a short stint,
+    /// skipping N−1 of every N before prompting keeps this from being
+    /// excessive, batching the dose accordingly so the total across the whole
     /// schedule still lands on the target rate regardless of the spacing
-    /// chosen.
+    /// chosen. Defaults to 1 (every exchange) rather than 2, because a stint
+    /// at `RaceRules.defaultMaxConsecutiveLaps` is already a ~23-minute gap at
+    /// this pace — long enough on its own that skipping every other one would
+    /// undershoot the hourly target.
     var feedEveryNHandoffs: Int
 
-    static let `default` = FuelPlan(carbsPerHourGrams: 75, fluidMlPerHour: 500, feedEveryNHandoffs: 2)
+    static let `default` = FuelPlan(carbsPerHourGrams: 75, fluidMlPerHour: 500, feedEveryNHandoffs: 1)
 }
 
 /// A scheduled prompt, generated once when the plan is built.
