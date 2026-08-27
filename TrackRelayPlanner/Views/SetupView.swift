@@ -47,6 +47,31 @@ struct SetupView: View {
                 )
             }
 
+            VStack(alignment: .leading, spacing: 6) {
+                // The picker gets its own row rather than sharing one with the
+                // label: the longest option ("2025 measured · 428 m") wraps to
+                // two lines in a side-by-side layout and collides with the
+                // caption below it.
+                Text("Lap distance")
+                    .font(Theme.body(.subheadline))
+                    .foregroundStyle(Theme.inkSoft)
+                Picker("Lap distance", selection: $store.metersPerCountedLap) {
+                    ForEach(RaceRules.lapDistanceOptions(including: store.metersPerCountedLap), id: \.self) { meters in
+                        Text("\(RaceRules.laneLabel(forMeters: meters)) · \(String(format: "%.0f", meters)) m")
+                            .tag(meters)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(Theme.oceanDeep)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The single highest-leverage setting here: a counted lap in an
+                // outer lane covers more ground for the same credit, which is
+                // worth more laps than any rotation choice the app can make.
+                Text("A counted lap in lane 1 is 400 m. Further out covers more ground for the same lap.")
+                    .font(Theme.body(.caption))
+                    .foregroundStyle(Theme.driftwood)
+            }
+
             Stepper(
                 value: $store.exchangePenaltySeconds,
                 in: RaceRules.exchangePenaltyRange,
@@ -67,6 +92,30 @@ struct SetupView: View {
             ValidationNotice(
                 issues: [RaceRules.exchangePenaltyIssue(store.exchangePenaltySeconds)].compactMap { $0 }
             )
+
+            VStack(alignment: .leading, spacing: 6) {
+                Stepper(
+                    value: $store.maxConsecutiveLaps,
+                    in: RaceRules.maxConsecutiveLapsRange
+                ) {
+                    HStack {
+                        Text("Max consecutive laps")
+                            .font(Theme.body(.subheadline))
+                            .foregroundStyle(Theme.inkSoft)
+                        Spacer()
+                        Text("\(store.maxConsecutiveLaps)")
+                            .font(Theme.numeric(.subheadline, weight: .bold))
+                            .foregroundStyle(Theme.ink)
+                    }
+                }
+                .tint(Theme.sun)
+                // A guardrail for what no curve models: fuelling logistics,
+                // mental tolerance for laps of a 400 m oval, a bathroom break,
+                // and a teammate who is a participant, not a rounding error.
+                Text("A practical limit, not a physiological one — applies to both runners.")
+                    .font(Theme.body(.caption))
+                    .foregroundStyle(Theme.driftwood)
+            }
         }
         .themedCard()
     }
@@ -76,7 +125,7 @@ struct SetupView: View {
             Text("Fuelling")
                 .font(Theme.display(.title3))
                 .foregroundStyle(Theme.ink)
-            Text("Prompted at exchanges where you're free — every \(store.fuelPlan.feedEveryNHandoffs) or so.")
+            Text(feedSpacingDescription)
                 .font(Theme.body(.footnote))
                 .foregroundStyle(Theme.inkSoft)
 
@@ -154,6 +203,15 @@ struct SetupView: View {
             get: { store.effectiveStartingRunnerID },
             set: { store.startingRunnerID = $0 }
         )
+    }
+
+    /// "Every 1 exchanges" reads as a typo, not a setting — spell out the
+    /// n = 1 case in words rather than let the number stand for itself.
+    private var feedSpacingDescription: String {
+        let n = store.fuelPlan.feedEveryNHandoffs
+        return n <= 1
+            ? "Prompted at every exchange where you're free."
+            : "Prompted at exchanges where you're free — every \(n) or so."
     }
 }
 

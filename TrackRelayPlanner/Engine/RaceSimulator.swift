@@ -58,7 +58,15 @@ enum RaceSimulator {
         var previousRunnerID: UUID? = completedLegs.last?.runnerID
         var lapNumber = completedLegs.count
 
-        for runnerID in pendingLapRunnerIDs {
+        // Scanned over completed + pending together, not pending alone: a
+        // stint can straddle that boundary (mid-race resume, or a
+        // recommendation search that continues a stint already underway —
+        // see ObservedPaceEstimator), same reason `countTrailingLaps` looks
+        // at the full history rather than just what's left to simulate.
+        let combinedRunnerIDs = completedLegs.map(\.runnerID) + pendingLapRunnerIDs
+        let stints = stintLengths(for: combinedRunnerIDs)
+
+        for (pendingIndex, runnerID) in pendingLapRunnerIDs.enumerated() {
             guard runners.contains(where: { $0.id == runnerID }) else { continue }
 
             let consecutive: Int
@@ -71,6 +79,7 @@ enum RaceSimulator {
             guard let runner = runners.first(where: { $0.id == runnerID }) else { continue }
             let split = runner.lapTime(
                 consecutiveLap: consecutive,
+                plannedStintLaps: stints[completedLegs.count + pendingIndex],
                 accumulatedRunningSeconds: runningSecondsByRunner[runnerID] ?? 0,
                 conditions: conditions
             )
@@ -126,8 +135,20 @@ enum RaceSimulator {
             } else {
                 consecutive = 1
             }
+            // `legs.count` is where this hypothetical lap would land in
+            // `combinedRunnerIDs`. That only lines up with `stints` when the
+            // lookahead is actually the next entry of `pendingLapRunnerIDs`
+            // (the normal case) rather than the synthetic "ran out of plan,
+            // guess the other runner" fallback above — in which case there is
+            // genuinely no planned stint length to report, so fall back to 1
+            // rather than read past the array or read the wrong runner's run.
+            let lookaheadIndex = legs.count
+            let nextStintLaps = (lookaheadIndex < stints.count && combinedRunnerIDs[lookaheadIndex] == nextRunnerID)
+                ? stints[lookaheadIndex]
+                : 1
             let split = runner.lapTime(
                 consecutiveLap: consecutive,
+                plannedStintLaps: nextStintLaps,
                 accumulatedRunningSeconds: runningSecondsByRunner[nextRunnerID] ?? 0,
                 conditions: conditions
             )
@@ -167,5 +188,29 @@ enum RaceSimulator {
             }
         }
         return count
+    }
+
+    /// For each lap in `runnerIDs`, the total length of the unbroken run of
+    /// the same runner it belongs to — the *planned* stint length, not the
+    /// position within it. Companion to `countTrailingLaps`, which looks
+    /// backward from the end of a partial race; this classifies every lap in
+    /// a known sequence in one forward pass.
+    ///
+    /// Achievable pace now depends on stint length (`Runner.stintPaceSeconds`),
+    /// so every caller of `Runner.lapTime` needs this to know which stint a
+    /// given lap belongs to — not just how deep into it that lap is.
+    static func stintLengths(for runnerIDs: [UUID]) -> [Int] {
+        guard !runnerIDs.isEmpty else { return [] }
+        var lengths = [Int](repeating: 0, count: runnerIDs.count)
+        var runStart = 0
+        for index in 1...runnerIDs.count {
+            let runEnded = index == runnerIDs.count || runnerIDs[index] != runnerIDs[runStart]
+            if runEnded {
+                let length = index - runStart
+                for j in runStart..<index { lengths[j] = length }
+                runStart = index
+            }
+        }
+        return lengths
     }
 }

@@ -4,13 +4,20 @@ import Observation
 @Observable
 final class AppStore {
     /// Base pace is seconds per **400 m**, not per counted lap — see
-    /// `Runner.baseLapSeconds`. 130 s is a 2:10 target lap; the counted-lap
-    /// time the engine derives from it depends on the lane.
+    /// `Runner.baseLapSeconds`. 138 s (2:18) is a deliberately conservative
+    /// long-stint reference, not a fresh-legs target: a threshold-derived
+    /// number (CP/LTHR project a 3:48 marathon) overshoots by the same margin
+    /// this athlete's actual marathon PB (4:12:33) undershoots it — speed
+    /// isn't the limiter, holding pace past two hours is, and deriving a
+    /// target from threshold values ignores exactly that. `stintRecovery`
+    /// below means a short stint reads faster than this number, which is the
+    /// point: 138 is what a long, unbroken stint costs, not a ceiling.
     var runnerA = Runner(
         name: "You",
-        baseLapSeconds: 130,
+        baseLapSeconds: 138,
         fatiguePerExtraLapSeconds: 0.3,
-        durabilityCurve: .linearFit2025
+        durabilityCurve: .linearFit2025,
+        stintRecovery: .provisional
     )
 
     /// No durability curve, deliberately. She covers ~4 km across the whole
@@ -24,6 +31,16 @@ final class AppStore {
     var exchangePenaltySeconds: Double = 2
     var metersPerCountedLap: Double = Physiology.defaultMetersPerCountedLap
     var fuelPlan: FuelPlan = .default
+
+    /// A practical ceiling on consecutive laps for either runner, independent
+    /// of `StintRecoveryCurve`. The curve makes a long stint cost a little
+    /// more; it was never going to make one unattractive on its own, since a
+    /// few seconds a lap doesn't outweigh saved handoff overhead at the scale
+    /// this race runs at. This is the guardrail for everything the curve
+    /// doesn't model: fuelling logistics, mental tolerance, a bathroom break,
+    /// and a teammate who is a participant rather than a rounding error.
+    var maxConsecutiveLaps: Int = RaceRules.defaultMaxConsecutiveLaps
+
     var strategyKind: StrategyKind = .optimized
     var blockSizeA: Int = 2
     var blockSizeB: Int = 2
@@ -34,6 +51,12 @@ final class AppStore {
     /// boundary of the searched range, so the UI can flag it as a possibly
     /// truncated answer rather than a confident optimum.
     private(set) var optimizerHitSearchEdge = false
+
+    /// Set by `optimizeStrategy()` when the winning block pattern is pinned by
+    /// `maxConsecutiveLaps` specifically, distinct from `optimizerHitSearchEdge`
+    /// — the two call for different messages ("this is a physiological
+    /// boundary" versus "raise your own limit if you want more").
+    private(set) var optimizerHitConsecutiveLapCap = false
 
     /// A saved in-progress race found at launch, waiting on a resume/discard
     /// decision. Deliberately not turned into `raceSession` automatically —
@@ -56,6 +79,7 @@ final class AppStore {
             exchangePenaltySeconds = saved.exchangePenaltySeconds
             metersPerCountedLap = saved.metersPerCountedLap
             fuelPlan = saved.fuelPlan
+            maxConsecutiveLaps = saved.maxConsecutiveLaps
             strategyKind = saved.strategyKind
             blockSizeA = saved.blockSizeA
             blockSizeB = saved.blockSizeB
@@ -94,6 +118,7 @@ final class AppStore {
             exchangePenaltySeconds: exchangePenaltySeconds,
             metersPerCountedLap: metersPerCountedLap,
             fuelPlan: fuelPlan,
+            maxConsecutiveLaps: maxConsecutiveLaps,
             strategyKind: strategyKind,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB
@@ -152,12 +177,14 @@ final class AppStore {
             runnerA: runnerA,
             runnerB: runnerB,
             startingRunnerID: effectiveStartingRunnerID,
-            conditions: conditions
+            conditions: conditions,
+            maxConsecutiveLaps: maxConsecutiveLaps
         )
         strategyKind = optimized.strategy
         blockSizeA = optimized.blockSizeA
         blockSizeB = optimized.blockSizeB
         optimizerHitSearchEdge = optimized.isAtSearchEdge
+        optimizerHitConsecutiveLapCap = optimized.isAtConsecutiveLapCap
         plan = RelayPlan(
             id: UUID(),
             createdAt: Date(),

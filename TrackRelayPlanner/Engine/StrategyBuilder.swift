@@ -48,7 +48,11 @@ enum StrategyBuilder {
     /// consecutive laps than could fit in the whole race. Derived from the
     /// race rather than hardcoded, so it adapts if the duration or paces change.
     static func maxUsefulBlock(for runner: Runner) -> Int {
-        let lapSeconds = max(RaceRules.minimumLapSeconds, runner.effectiveBaseLapSeconds)
+        // The runner's fastest possible lap is now a 1-lap stint, not the flat
+        // base — `stintPaceSeconds` only ever speeds a runner up relative to
+        // their base, so using it here can only widen this bound, never
+        // wrongly narrow it.
+        let lapSeconds = max(RaceRules.minimumLapSeconds, runner.stintPaceSeconds(stintLaps: 1))
         let lapsThatFit = Int(RaceRules.durationSeconds / lapSeconds)
         return min(max(1, lapsThatFit), maxSearchedBlock)
     }
@@ -60,6 +64,7 @@ enum StrategyBuilder {
         var result: RaceSimulationResult
         var searchedBlockA: ClosedRange<Int>
         var searchedBlockB: ClosedRange<Int>
+        var maxConsecutiveLaps: Int
 
         /// True when the winning block pattern sat on the boundary of what was
         /// searched, which means a longer block might do better and this
@@ -68,20 +73,31 @@ enum StrategyBuilder {
             guard strategy == .fixedBlocks else { return false }
             return blockSizeA == searchedBlockA.upperBound || blockSizeB == searchedBlockB.upperBound
         }
+
+        /// True when the winning block size is pinned by the practical
+        /// consecutive-lap limit rather than by how many laps could physically
+        /// fit in the race. Distinguished from `isAtSearchEdge` because the
+        /// two call for different reactions: "this is a hard physiological
+        /// boundary" versus "raise your own limit if you want more."
+        var isAtConsecutiveLapCap: Bool {
+            guard strategy == .fixedBlocks else { return false }
+            return blockSizeA == maxConsecutiveLaps || blockSizeB == maxConsecutiveLaps
+        }
     }
 
     static func optimize(
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
-        conditions: RaceConditions
+        conditions: RaceConditions,
+        maxConsecutiveLaps: Int = maxSearchedBlock
     ) -> OptimizationResult {
         var bestResult: RaceSimulationResult?
         var bestStrategy: StrategyKind = .alternateEveryLap
         var bestBlockA = 1
         var bestBlockB = 1
-        let rangeA = 1...maxUsefulBlock(for: runnerA)
-        let rangeB = 1...maxUsefulBlock(for: runnerB)
+        let rangeA = 1...min(maxUsefulBlock(for: runnerA), maxConsecutiveLaps)
+        let rangeB = 1...min(maxUsefulBlock(for: runnerB), maxConsecutiveLaps)
 
         let alternate = alternateSequence(
             runnerA: runnerA,
@@ -150,7 +166,8 @@ enum StrategyBuilder {
             blockSizeB: bestBlockB,
             result: bestResult ?? alternateResult,
             searchedBlockA: rangeA,
-            searchedBlockB: rangeB
+            searchedBlockB: rangeB,
+            maxConsecutiveLaps: maxConsecutiveLaps
         )
     }
 
@@ -264,8 +281,12 @@ enum StrategyBuilder {
             let pick = previous == nil ? current : other
             let consecutive = pick == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
             let runner = pick == runnerA.id ? runnerA : runnerB
+            // Alternating hands off every lap, so every stint is length 1 —
+            // not an approximation here, an exact statement about the
+            // sequence this function generates.
             let split = runner.lapTime(
                 consecutiveLap: consecutive,
+                plannedStintLaps: 1,
                 accumulatedRunningSeconds: pick == runnerA.id ? runningA : runningB,
                 conditions: conditions
             )
@@ -302,7 +323,7 @@ enum StrategyBuilder {
     static func maxPossibleLaps(runnerA: Runner, runnerB: Runner) -> Int {
         let fastestLap = max(
             RaceRules.minimumLapSeconds,
-            min(runnerA.effectiveBaseLapSeconds, runnerB.effectiveBaseLapSeconds)
+            min(runnerA.stintPaceSeconds(stintLaps: 1), runnerB.stintPaceSeconds(stintLaps: 1))
         )
         let bound = Int(RaceRules.durationSeconds / fastestLap) + 1
         return min(max(1, bound), RaceRules.maxPlannedLaps)
@@ -318,7 +339,15 @@ enum StrategyBuilder {
         blockSizeA: Int,
         blockSizeB: Int
     ) -> [UUID] {
-        let limit = maxPossibleLaps(runnerA: runnerA, runnerB: runnerB)
+        // Rounded up to a whole (blockSizeA + blockSizeB) cycle rather than
+        // cut off mid-block: a trailing partial block would report the wrong
+        // *planned* stint length to `RaceSimulator.stintLengths` (a 6-lap
+        // block truncated to 4 would look like a 4-lap stint). Harmless to
+        // total laps either way — the simulator still truncates by clock —
+        // but this way every generated run is exactly its intended length.
+        let cycle = max(1, blockSizeA) + max(1, blockSizeB)
+        let rawLimit = maxPossibleLaps(runnerA: runnerA, runnerB: runnerB)
+        let limit = ((rawLimit + cycle - 1) / cycle) * cycle
         var sequence: [UUID] = []
         sequence.reserveCapacity(limit)
         var current = startingRunnerID
@@ -372,15 +401,30 @@ enum StrategyBuilder {
             } else {
                 let consecutiveCurrent = current == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
                 let consecutiveOther = other == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
+                // Greedy never commits to a future stint length — it decides
+                // one lap at a time — so neither figure here is the true
+                // planned length, only a myopic stand-in: `consecutiveCurrent`
+                // is a lower bound on how long "continue" would end up being,
+                // and `1` is what "switch" always is at the instant of
+                // switching. Pricing them this way happens to bias greedy
+                // toward handing off, which works against its own documented
+                // failure mode (never handing off when paces are far apart) —
+                // a side effect of the approximation, not a fix aimed at it.
+                // Doesn't matter for `optimize()`'s actual answer either way:
+                // that path scores every candidate, greedy included, with the
+                // real simulator, so a mispriced greedy candidate can only
+                // lose to a better one, never falsely win.
                 let timeCurrent = (current == runnerA.id ? runnerA : runnerB)
                     .lapTime(
                         consecutiveLap: consecutiveCurrent,
+                        plannedStintLaps: consecutiveCurrent,
                         accumulatedRunningSeconds: current == runnerA.id ? runningA : runningB,
                         conditions: conditions
                     )
                 let timeOther = (other == runnerA.id ? runnerA : runnerB)
                     .lapTime(
                         consecutiveLap: consecutiveOther,
+                        plannedStintLaps: 1,
                         accumulatedRunningSeconds: other == runnerA.id ? runningA : runningB,
                         conditions: conditions
                     )
@@ -401,8 +445,11 @@ enum StrategyBuilder {
 
             let consecutive = pick == runnerA.id ? consecutiveA + 1 : consecutiveB + 1
             let runner = pick == runnerA.id ? runnerA : runnerB
+            // Same myopic stand-in as the lookahead above: `consecutive` so
+            // far, not the stint's eventual true length.
             let split = runner.lapTime(
                 consecutiveLap: consecutive,
+                plannedStintLaps: consecutive,
                 accumulatedRunningSeconds: pick == runnerA.id ? runningA : runningB,
                 conditions: conditions
             )

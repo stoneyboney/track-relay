@@ -26,7 +26,7 @@ final class ValidationTests: XCTestCase {
         XCTAssertEqual(speedingUp.effectiveFatiguePerExtraLapSeconds, 0)
         // Without clamping this runner would get faster every lap, forever.
         XCTAssertEqual(
-            speedingUp.lapTime(consecutiveLap: 50, accumulatedRunningSeconds: 0, conditions: .test()),
+            speedingUp.lapTime(consecutiveLap: 50, plannedStintLaps: 50, accumulatedRunningSeconds: 0, conditions: .test()),
             130,
             accuracy: 0.001
         )

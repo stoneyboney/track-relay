@@ -88,7 +88,8 @@ final class OptimizerSearchRangeTests: XCTestCase {
                 canStartAnotherLap: false
             ),
             searchedBlockA: 1...6,
-            searchedBlockB: 1...6
+            searchedBlockB: 1...6,
+            maxConsecutiveLaps: StrategyBuilder.maxSearchedBlock
         )
         XCTAssertTrue(atEdge.isAtSearchEdge)
 
@@ -126,5 +127,52 @@ final class OptimizerSearchRangeTests: XCTestCase {
         let elapsed = Date().timeIntervalSince(start)
 
         XCTAssertLessThan(elapsed, 0.5, "optimizer took \(elapsed)s, too slow for a button tap")
+    }
+
+    // MARK: - Consecutive-lap cap
+
+    /// A guardrail for what no physiological curve captures — fuelling
+    /// logistics, mental tolerance, a bathroom break — separate from, and
+    /// tighter than, how many laps could physically fit in the race.
+    func testCapBelowThePhysiologicalBoundPinsTheBlockSize() {
+        let capped = StrategyBuilder.optimize(
+            runnerA: you, runnerB: wife, startingRunnerID: you.id,
+            conditions: .test(penalty: penalty), maxConsecutiveLaps: 5
+        )
+        XCTAssertLessThanOrEqual(capped.blockSizeA, 5)
+        XCTAssertTrue(capped.isAtConsecutiveLapCap)
+    }
+
+    /// The two boundaries call for different messages — "raise your own
+    /// limit" versus "this is a hard physiological edge" — so a result pinned
+    /// by the cap must not also read as pinned by the search edge for the
+    /// wrong reason, or a UI checking one before the other would show the
+    /// less actionable message.
+    func testCapAndSearchEdgeAreBothTrueWhenTheCapIsTighter() {
+        let capped = StrategyBuilder.optimize(
+            runnerA: you, runnerB: wife, startingRunnerID: you.id,
+            conditions: .test(penalty: penalty), maxConsecutiveLaps: 5
+        )
+        XCTAssertTrue(capped.isAtConsecutiveLapCap)
+        XCTAssertTrue(capped.isAtSearchEdge, "the cap is whichever bound the search actually used")
+    }
+
+    /// A cap set above the physiological bound must not be reported as
+    /// binding — it never actually constrained anything.
+    func testCapAboveThePhysiologicalBoundIsNotReportedAsBinding() {
+        let generous = StrategyBuilder.optimize(
+            runnerA: you, runnerB: wife, startingRunnerID: you.id,
+            conditions: .test(penalty: penalty), maxConsecutiveLaps: StrategyBuilder.maxSearchedBlock
+        )
+        XCTAssertFalse(generous.isAtConsecutiveLapCap)
+    }
+
+    func testCapNeverProducesMoreLapsThanTheUncappedOptimum() {
+        let uncapped = optimize()
+        let capped = StrategyBuilder.optimize(
+            runnerA: you, runnerB: wife, startingRunnerID: you.id,
+            conditions: .test(penalty: penalty), maxConsecutiveLaps: RaceRules.defaultMaxConsecutiveLaps
+        )
+        XCTAssertLessThanOrEqual(capped.result.totalLaps, uncapped.result.totalLaps)
     }
 }

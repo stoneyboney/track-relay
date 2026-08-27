@@ -90,8 +90,10 @@ final class RaceDaySession {
         } else {
             consecutive = 1
         }
+        let plannedStintLaps = RaceSimulator.stintLengths(for: plan.legs.map(\.runnerID))[completedLegs.count]
         let split = runner.lapTime(
             consecutiveLap: consecutive,
+            plannedStintLaps: plannedStintLaps,
             accumulatedRunningSeconds: completedLegs
                 .filter { $0.runnerID == runner.id }
                 .reduce(0) { $0 + $1.splitSeconds },

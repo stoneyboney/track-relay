@@ -4,7 +4,7 @@ iOS app for planning and running a **2-person track relay**: **10,000 seconds** 
 
 ## Features
 
-- **Team setup** — paces (with the equivalent `MM:SS/km` shown alongside), within-stint fatigue, exchange penalty, starting runner, and carbohydrate/fluid targets
+- **Team setup** — paces (with the equivalent `MM:SS/km` shown alongside), within-stint fatigue, exchange penalty, lap distance/lane, a consecutive-lap cap, starting runner, and carbohydrate/fluid targets
 - **Strategy lab** — alternate every lap, fixed blocks, or "Fastest overall" (a greedy pattern); **Find best strategy** brute-forces block sizes for the actual best plan; a stint-length sensitivity chart shows how total laps change as your stint length varies
 - **Solo baseline** — every projection shows a "+N vs solo" delta against a stored reference result (63 laps, 2025-08-30)
 - **Race plan** — full lap-by-lap timeline with projected splits, and which exchanges are fuel points
@@ -15,10 +15,13 @@ iOS app for planning and running a **2-person track relay**: **10,000 seconds** 
 
 Lap time is the sum of two additive terms on top of a fresh pace, then one conversion from pace to counted-lap distance:
 
-- **Cumulative durability decay** — a function of that runner's *own accumulated running seconds across the whole race*. This is the dominant term, and a handoff does **not** reset it. Standing at the exchange doesn't deplete you, so a relay runner reaches any given point on the curve later in race time than a solo runner does; that is the mechanism that makes a relay worth running at all.
+- **Cumulative durability decay** — a function of that runner's *own accumulated running seconds across the whole race*. Does not reset at a handoff. Standing at the exchange doesn't deplete you, so a relay runner reaches any given point on the curve later in race time than a solo runner does; that is the mechanism that makes a relay worth running at all.
+- **Stint-length recovery** — a function of how long the *current* stint is planned to run, separate from total elapsed time. A short stint is a little faster than a long one even at the very start of the race, before any cumulative fatigue has had a chance to accrue — the same reason a mile PR beats marathon pace even fully rested for both. Expressed as a credit against the runner's own base pace that vanishes as the stint gets long, so a runner planning one enormous stint (the solo case) is priced identically to a model without this term at all — provably, not just approximately; see `StintRecoveryCurveTests`.
 - **Within-stint fatigue** — accumulation inside the current block, cleared when the runner comes off the track. Small. Its 0.3 s/lap default is a placeholder: there is no relay-stint data to fit it from, only a solo race with no handoffs in it.
 
-A runner can also carry **no curve at all** (`durabilityCurve: nil`). That's a modelling statement, not a missing value — it says this runner's limiter isn't endurance, which is correct for a partner walking ~4 km across the whole race against a recent 5 k walk in 54:00.
+A runner can also carry **no curve at all** for either mechanism (`durabilityCurve: nil`, `stintRecovery: nil`). That's a modelling statement, not a missing value — it says this runner's limiter isn't endurance or isn't rest-frequency-sensitive, which is correct for a partner walking ~4 km across the whole race against a recent 5 k walk in 54:00.
+
+**Stint-length recovery is honestly small, not the whole fix for long-stint rotations.** Calibrated against the shipped pace, it moves the optimizer's pick from a 30-lap block to a 20-lap one at the same total — a re-ranking among long stints, not an argument against them. A 30-lap stint is still, on its own economics, nearly as good as a 6-lap one: the fixed handoff cost and the much slower partner both make long blocks efficient in a way a few seconds of stint credit can't outweigh. The [consecutive-lap cap](#how-find-best-strategy-searches) is what actually keeps the recommended rotation runnable.
 
 Every physiological and course parameter lives in `Models/Physiology.swift` with its provenance in a comment, because these are expected to be refitted after each running of the event.
 
@@ -42,17 +45,17 @@ The straight line fits *better*. Per-segment residual SD is 11 s/lap against a t
 
 ~329 s of that race was spent not running (five outlying stream segments; Strava's own moving time agrees). That's kept as its own parameter rather than folded into the fade curve — doing so would have roughly doubled the apparent fade and hidden the most addressable loss in the race. It cost about two laps, **more than the physiological fade itself did**.
 
-**The relay is roughly break-even with going solo.** Her counted lap costs ~277 s against his ~145, so a 6:1 rotation projects 60 laps on the outer lane against the 63-lap solo result (64 in lane 1). `SoloBaselineRealityTests` used to assert the relay wins; it now records break-even, because that's what honest parameters produce. Lane choice is worth more than any rotation decision the app can make.
+**The relay is roughly break-even with going solo.** Her counted lap costs ~277 s against his ~145, so the best rotation the app can find projects 60 laps on the outer lane against the 63-lap solo result (64 in lane 1). `SoloBaselineRealityTests` used to assert the relay wins; it now records break-even, because that's what honest parameters produce. Lane choice is worth more than any rotation decision the app can make.
 
 ## How "Find best strategy" searches
 
 It brute-forces fixed-block patterns and compares them against alternating and the greedy heuristic. The per-runner block bound is **derived from the race** — you can't use more consecutive laps than fit in 10,000 s at that pace — rather than hardcoded, with a named safety cap so a pathological pace can't derive an enormous search.
 
-This matters at real paces. With the shipped defaults — a 2:10/400 m run against a 4:19/400 m walk — long blocks for the faster runner dominate, and the optimum is a **32-lap block** (64 laps) on the outer lane, or a 22-lap block (68 laps) in lane 1. An earlier hardcoded `1...6` search returned 6 — its own boundary. If a winning pattern lands on the edge of the searched range, the UI says so instead of presenting it as a confident optimum; these two don't.
+This matters at real paces. With the shipped defaults — a 2:18/400 m run against a 4:19/400 m walk — long blocks for the faster runner dominate on economics alone: the fixed handoff cost and the much slower partner both reward fewer, longer stints, and the physiological terms above aren't large enough to outweigh that. Uncapped, the optimum is a 20-lap block projecting 61 laps. An earlier hardcoded `1...6` search once returned 6 — its own boundary, not an optimum — for the same underlying reason.
 
-Cost at those paces: 2280 combinations (`maxUsefulBlock` 60 × 38), ~130 ms. The search is deliberately exhaustive rather than pruning "obviously bad" long blocks for the slower runner, because fatigue doesn't guarantee the monotonicity such pruning would assume.
+**A consecutive-lap cap is what actually bounds this to something runnable.** Default 10, editable in Team setup, applied to both runners' search range and to the manual block-size steppers alike. With the shipped defaults this pins the optimum at **10:1 → 60 laps** on the outer lane (64 in lane 1) — the walking partner waits **~24 minutes** between laps rather than the ~51 minutes an uncapped 20-lap block would mean at these paces. `OptimizationResult.isAtConsecutiveLapCap` is tracked separately from `isAtSearchEdge`: a result pinned by the cap gets "raise your own limit if you want more," not a claim that it's a physiological boundary — the app says which constraint is actually binding rather than presenting a capped answer as a confident optimum.
 
-**Read the optimum with judgement — it is arithmetic, not advice.** The objective is total laps and nothing else. At 32:1 the walking partner runs one lap, then stands at trackside for **79 minutes** before her next. Nothing in the model charges for that, because the cooling-and-stiffening effect on someone standing in evening air is not modelled yet — so the optimizer will keep recommending rotations that are numerically right and unpleasant to actually run. It also nearly eliminates the handoffs the [fuelling schedule](#fuelling-schedule) depends on.
+Search cost: `maxUsefulBlock` derives a 60 × 38 physiological grid (2280 combinations) before the cap is applied; the cap then narrows what's actually searched to 10 × 10 at the shipped default. Both are well under a button tap's worth of time — the search is deliberately exhaustive within whatever range is in play, rather than pruning "obviously bad" long blocks, because fatigue doesn't guarantee the monotonicity such pruning would assume.
 
 Note the distinction in the picker: **"Fastest overall (greedy)"** is a one-lap-lookahead heuristic, not the optimizer. When paces are far apart it can degenerate into never handing off at all — it's kept as a comparison point, and **Find best strategy** is what finds the actual best plan.
 
@@ -71,7 +74,7 @@ Two limitations, both deliberate and both documented in the source:
 
 ## Fuelling schedule
 
-Every lap the walking partner takes is a ~4:20 window where the other runner is stationary and not breathing hard — a near-ideal feeding slot that no generic running app can know exists, because it doesn't know the race is a relay. The schedule is generated once alongside the lap plan: find the runner with a durability curve, locate their last lap before each of the partner's stints, and prompt at every second or third one.
+Every lap the walking partner takes is a stationary window where the other runner isn't breathing hard — a near-ideal feeding slot that no generic running app can know exists, because it doesn't know the race is a relay. The schedule is generated once alongside the lap plan: find the runner with a durability curve, locate their last lap before each of the partner's stints, and prompt at a configurable spacing (default every exchange — see below for why).
 
 Whatever the spacing, the per-prompt dose is the target rate's whole-race total divided across however many points get selected, so the total is invariant to spacing — spacing changes only the batching. Race day's prompt is dismissible in one tap and is an ordinary card in the scroll view, not a modal, so there's nothing for it to block. Cumulative intake is compared against the rate implied by *elapsed race time so far*, not the whole-race total, since "am I on pace" is the useful mid-race question and it keeps working even if a prompt is skipped.
 
@@ -79,7 +82,7 @@ Grams and millilitres against a schedule — no nutrition database, no branded p
 
 **On the numbers:** 60–90 g carbohydrate/hour is the standard endurance range, so 75 g/h is a defensible default. The 500 ml/hour fluid default has no equivalent citation behind it — it's a reasonable warm-weather estimate for this athlete, and it's flagged as such in the model, on the Setup screen, and here, rather than presented as if it were equally well-founded.
 
-**Known interaction with the optimizer.** The schedule needs handoffs, and [the optimizer drives handoffs toward zero](#how-find-best-strategy-searches). At its recommended 32:1 rotation there are only two of his stints in the whole race, so the schedule collapses to a **single 208 g / 1389 ml feed** — not a viable fuelling plan. Neither phase's tests catch this, because it's emergent between them. A rotation you'd actually run (6:1) yields ~5 feeds of ~42 g, which is the intended shape.
+**Why the default spacing changed to every exchange.** The schedule needs handoffs to hang prompts on, and this only works because the [consecutive-lap cap](#how-find-best-strategy-searches) keeps the optimizer from driving handoffs toward zero — an uncapped 30-lap rotation leaves only a couple of stints in the whole race, collapsing the schedule to one enormous feed instead of a spread-out one. At the shipped 10:1 rotation the cap actually produces, feeding every exchange yields **5 feeds of ~42 g and ~278 ml** — the intended shape, and the reason `FuelPlan.default.feedEveryNHandoffs` is 1, not 2: a 10-lap stint is already a ~24-minute gap, long enough that skipping every other one would undershoot the hourly target.
 
 ## Pace display
 
@@ -111,7 +114,7 @@ Lap times, fatigue, and exchange penalty are clamped to a workable range in the 
 
 ## Editable ranges live in one place
 
-Every stepper's `in:` range is a named constant on `RaceRules` (`lapSecondsRange`, `fatigueSecondsRange`, `exchangePenaltyRange`, `carbsPerHourGramsRange`, `fluidMlPerHourRange`, `feedEveryNHandoffsRange`) rather than a literal in the view. This exists because of a real bug: the lap-time stepper once carried its own `45...180 s` range while the shipped default was `259 s`, so that runner's lap time couldn't be edited at all — the UI's range and the model's clamp (`20...900 s`) had drifted apart without anything comparing them. `lapSecondsRange` is now defined as exactly `minimumLapSeconds...maximumLapSeconds`, so the UI can always reach any value the engine accepts, and `SetupRangeTests` asserts every shipped default falls inside the control that edits it.
+Every stepper's `in:` range is a named constant on `RaceRules` (`lapSecondsRange`, `fatigueSecondsRange`, `exchangePenaltyRange`, `carbsPerHourGramsRange`, `fluidMlPerHourRange`, `feedEveryNHandoffsRange`, `maxConsecutiveLapsRange`) rather than a literal in the view. This exists because of a real bug: the lap-time stepper once carried its own `45...180 s` range while the shipped default was `259 s`, so that runner's lap time couldn't be edited at all — the UI's range and the model's clamp (`20...900 s`) had drifted apart without anything comparing them. `lapSecondsRange` is now defined as exactly `minimumLapSeconds...maximumLapSeconds`, so the UI can always reach any value the engine accepts, and `SetupRangeTests` asserts every shipped default falls inside the control that edits it.
 
 ## Design
 
@@ -198,24 +201,25 @@ xcodebuild test -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-111 tests across 16 suites. The ones worth knowing about:
+137 tests across 17 suites. The ones worth knowing about:
 
 | Suite | Guards |
 |---|---|
 | `DurabilityCalibrationTests` | **the gate** — the model reproduces the real 63-lap result, degrades monotonically, and the knee shape reproduces it equally well (so the total does not identify the shape) |
+| `StintRecoveryCurveTests` | the no-double-counting invariant — a solo-scale stint is bit-identical with or without the curve; monotonic credit; floors on degenerate input |
 | `ObservedPaceEstimatorTests` | live re-forecasting against synthetic steady / fading / negative-split sequences; blending weight; the never-suggest-more-work guardrail |
-| `FuelSchedulingTests` | feed-window selection, spacing, dose-sum invariance, and the cases that correctly produce no schedule |
+| `FuelSchedulingTests` | feed-window selection, spacing, dose-sum invariance, the default-spacing behaviour, and the cases that correctly produce no schedule |
 | `RaceDaySessionFuelTests` | one-tap logging and dismissal, cumulative math, snapshot round-trip |
-| `RaceSimulatorTests` | clock cutoff, partial laps, exchange penalty |
+| `RaceSimulatorTests` | clock cutoff, partial laps, exchange penalty, stint-length classification across a completed/pending boundary |
 | `StrategyBuilderTests` | hand-checked lap counts, stint sensitivity |
-| `OptimizerSearchRangeTests` | optimum can exceed the old cap; derived bounds; boundary flagging; search stays interactive |
+| `OptimizerSearchRangeTests` | optimum can exceed the old cap; derived bounds; boundary flagging; the consecutive-lap cap binds correctly and is distinguished from the physiological edge; search stays interactive |
 | `RaceDaySessionTests` | next-lap/next-runner resolution, ahead/behind-plan math |
 | `RaceDaySessionPersistenceTests` | save→restore round-trips, wall-clock rebuild across suspension, expired-race handling |
 | `AppStorePersistenceTests` | settings survive relaunch, each lap persisted immediately, resume vs. discard |
 | `SoloBaselineRealityTests` | the relay is roughly break-even with going solo; lane choice beats the rotation |
 | `ValidationTests` | clamping, issue reporting, engine stays bounded on garbage input |
 | `PaceFormattingTests` | pace conversion and formatting edges, **and that Setup's pace agrees with the plan generated from it** |
-| `SetupRangeTests` | every shipped default falls inside the control that edits it; UI range matches the model clamp |
+| `SetupRangeTests` | every shipped default falls inside the control that edits it (including the lap-distance picker and the consecutive-lap cap); UI range matches the model clamp |
 
 ## Race rules (built in)
 
@@ -227,4 +231,5 @@ xcodebuild test -scheme TrackRelayPlanner \
 | Team size | 2 |
 | Partial laps | Do not count |
 | Exchange | Back straight only (end of each lap) |
+| Consecutive-lap cap | `maxConsecutiveLaps`, default 10 — practical, not physiological |
 | Solo baseline | 63 laps, 2025-08-30 |

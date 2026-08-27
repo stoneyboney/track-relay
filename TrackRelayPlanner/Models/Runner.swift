@@ -35,18 +35,26 @@ struct Runner: Identifiable, Codable, Equatable, Hashable {
     /// constraint she does not have.
     var durabilityCurve: DurabilityCurve?
 
+    /// How much faster this runner goes on a short stint than a long one, or
+    /// `nil` for a runner whose achievable pace doesn't depend on stint
+    /// length. `nil` for the walking partner, for the same reason
+    /// `durabilityCurve` is: rest frequency isn't her lever.
+    var stintRecovery: StintRecoveryCurve?
+
     init(
         id: UUID = UUID(),
         name: String,
         baseLapSeconds: Double,
         fatiguePerExtraLapSeconds: Double = 0,
-        durabilityCurve: DurabilityCurve? = nil
+        durabilityCurve: DurabilityCurve? = nil,
+        stintRecovery: StintRecoveryCurve? = nil
     ) {
         self.id = id
         self.name = name
         self.baseLapSeconds = baseLapSeconds
         self.fatiguePerExtraLapSeconds = fatiguePerExtraLapSeconds
         self.durabilityCurve = durabilityCurve
+        self.stintRecovery = stintRecovery
     }
 
     /// Pace actually used by the engine, with out-of-range inputs pulled back
@@ -59,6 +67,20 @@ struct Runner: Identifiable, Codable, Equatable, Hashable {
 
     var effectiveFatiguePerExtraLapSeconds: Double {
         max(0, fatiguePerExtraLapSeconds)
+    }
+
+    /// Base pace for a stint of `stintLaps` planned laps, before durability
+    /// decay or within-stint fatigue are added.
+    ///
+    /// At `stintLaps` large enough that `stintRecovery`'s credit has decayed
+    /// to nothing, this equals `effectiveBaseLapSeconds` exactly — a runner
+    /// planning one enormous stint is priced identically to today's model.
+    /// Floored at `minimumLapSeconds` for the same reason
+    /// `effectiveBaseLapSeconds` is: a credit larger than the base would let a
+    /// short stint fit unbounded laps into the race.
+    func stintPaceSeconds(stintLaps: Int) -> Double {
+        let credit = stintRecovery?.credit(stintLaps: stintLaps) ?? 0
+        return max(RaceRules.minimumLapSeconds, effectiveBaseLapSeconds - credit)
     }
 
     /// What was adjusted, if anything, so the UI can say so instead of
@@ -76,21 +98,30 @@ struct Runner: Identifiable, Codable, Equatable, Hashable {
 
     /// Time for one **counted lap**.
     ///
-    /// Two additive fatigue terms on top of the fresh pace, then a single
-    /// conversion from pace to counted-lap distance:
+    /// The base is `stintPaceSeconds(stintLaps:)`, not a flat
+    /// `effectiveBaseLapSeconds` — achievable pace depends on how long a
+    /// stint this lap belongs to. Two additive fatigue terms on top of that,
+    /// then a single conversion from pace to counted-lap distance:
     ///
     /// - `durabilityCurve` — cumulative over this runner's own running time
-    ///   across the whole race. The dominant term, and the one a handoff does
-    ///   *not* reset.
+    ///   across the whole race. Does not reset at a handoff, and does not
+    ///   care about stint length — a different axis from `stintRecovery`.
     /// - `fatiguePerExtraLapSeconds` — accumulation inside the current stint,
     ///   cleared at a handoff. Small.
     ///
     /// - Parameters:
     ///   - consecutiveLap: 1-based position within the current stint.
+    ///   - plannedStintLaps: the total length of the stint this lap belongs
+    ///     to. **Required, no default** — a default of 1 would silently price
+    ///     every forgotten call site at maximum short-stint credit, the wrong
+    ///     direction to be wrong in. Callers that only know a lower bound
+    ///     (see `StrategyBuilder.greedySequence`) must say so at the call site
+    ///     rather than have it hidden here.
     ///   - accumulatedRunningSeconds: this runner's own running time so far
     ///     this race, excluding time spent standing at the exchange.
     func lapTime(
         consecutiveLap: Int,
+        plannedStintLaps: Int,
         accumulatedRunningSeconds: Double,
         conditions: RaceConditions
     ) -> Double {
@@ -99,7 +130,7 @@ struct Runner: Identifiable, Codable, Equatable, Hashable {
         let cumulative = durabilityCurve?
             .extraSeconds(accumulatedRunningSeconds: accumulatedRunningSeconds) ?? 0
 
-        let paceSeconds = effectiveBaseLapSeconds + cumulative + withinStint
+        let paceSeconds = stintPaceSeconds(stintLaps: plannedStintLaps) + cumulative + withinStint
         return paceSeconds * conditions.lapDistanceFactor
     }
 }

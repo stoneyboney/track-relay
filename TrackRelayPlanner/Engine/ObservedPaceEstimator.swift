@@ -166,6 +166,18 @@ enum ObservedPaceEstimator {
     /// curve. Returns the original runner, unchanged, when there is no curve
     /// to fit — that's the correct behaviour for a runner who isn't expected
     /// to fade, not a missing case.
+    ///
+    /// **A second confound, distinct from the within-stint one documented on
+    /// `linearFit` below.** For a `.fixedBlocks` plan every lap in a runner's
+    /// block shares the same planned stint length, so `stintPaceSeconds`'s
+    /// short-stint credit is a *constant* across all of `points` — it lands
+    /// entirely in the regression's intercept, with no bias on the fitted
+    /// slope. That's a materially easier situation than the within-stint
+    /// conflation, whose `consecutiveLap` position varies within a block and
+    /// therefore does corrupt the slope. The fix here is accordingly just
+    /// making sure the *prior* (`plannedBase`) is credited the same way the
+    /// *observation* is, not a fit — see where `plannedBase` and the live
+    /// runner's `baseLapSeconds` are computed below.
     private static func fittedRunner(
         _ original: Runner,
         plan: RelayPlan,
@@ -184,7 +196,16 @@ enum ObservedPaceEstimator {
             runningSoFar += leg.splitSeconds
         }
 
-        let plannedBase = original.effectiveBaseLapSeconds
+        // The runner's planned stint length, not their flat base pace, is
+        // the correct prior now that pace depends on stint length. For a
+        // `.fixedBlocks` plan every one of this runner's legs shares the same
+        // planned stint length, so the first is representative; for other
+        // strategy kinds this is an approximation in the same spirit as the
+        // existing flat-base one it replaces.
+        let stintLengths = RaceSimulator.stintLengths(for: plan.legs.map(\.runnerID))
+        let plannedStintLaps = plan.legs.firstIndex { $0.runnerID == original.id }
+            .map { stintLengths[$0] } ?? 1
+        let plannedBase = original.stintPaceSeconds(stintLaps: plannedStintLaps)
         // The average slope this runner's own full plan implies, used both as
         // the fallback when there's too little data to regress a slope and as
         // the "prior" the observed slope is compared against to detect a
@@ -222,12 +243,26 @@ enum ObservedPaceEstimator {
             preKneeSlope: blendedSlope,
             postKneeSlope: blendedSlope
         )
+        // `blendedBase` is a *credited* pace — a blend of the prior and the
+        // observation, both already priced at `plannedStintLaps`. But
+        // `Runner.baseLapSeconds` is meant to be the uncredited, n→∞ anchor
+        // that `stintPaceSeconds` subtracts a credit from. Reconstructing the
+        // live runner from `blendedBase` directly would double-apply the
+        // credit the next time anything calls `stintPaceSeconds` on it — so
+        // de-credit back to that anchor, and carry `stintRecovery` forward
+        // unchanged rather than dropping it. Leaving it `nil` (the default)
+        // would price every candidate block size in the recommendation search
+        // identically, silently disabling the very effect this curve adds,
+        // while the fade guardrail would still restrict the search — the
+        // worst of both: blind *and* cautious.
+        let creditAtPlannedStint = original.stintRecovery?.credit(stintLaps: plannedStintLaps) ?? 0
         let liveRunner = Runner(
             id: original.id,
             name: original.name,
-            baseLapSeconds: blendedBase,
+            baseLapSeconds: blendedBase + creditAtPlannedStint,
             fatiguePerExtraLapSeconds: original.fatiguePerExtraLapSeconds,
-            durabilityCurve: liveCurve
+            durabilityCurve: liveCurve,
+            stintRecovery: original.stintRecovery
         )
 
         return FittedRunner(

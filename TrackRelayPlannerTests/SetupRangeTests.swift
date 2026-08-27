@@ -43,12 +43,66 @@ final class SetupRangeTests: XCTestCase {
         XCTAssertTrue(RaceRules.exchangePenaltyRange.contains(store.exchangePenaltySeconds))
     }
 
+    /// **This suite missed the lane parameter entirely.**
+    ///
+    /// `metersPerCountedLap` shipped stored, persisted, threaded through the
+    /// engine and used by the pace display — with no control anywhere in the
+    /// UI. The most consequential setting in the app, worth about four laps,
+    /// and unreachable. Every test here checks that a default falls inside the
+    /// control that edits it, which cannot fail for a parameter that has no
+    /// control at all; the guard only ever looked at controls that existed.
+    ///
+    /// So this asserts reachability directly: the shipped default has to be
+    /// one of the options actually offered, not merely inside a range.
+    func testDefaultLapDistanceIsReachableFromTheOptionsOffered() {
+        let store = freshStore()
+
+        XCTAssertTrue(RaceRules.metersPerCountedLapRange.contains(store.metersPerCountedLap))
+
+        let offered = RaceRules.lapDistanceOptions(including: store.metersPerCountedLap)
+        XCTAssertTrue(
+            offered.contains { abs($0 - store.metersPerCountedLap) < 0.05 },
+            "default \(store.metersPerCountedLap) m isn't among the options the picker offers"
+        )
+    }
+
+    /// Lane 1 has to be selectable — it's the difference between the projection
+    /// being right and being four laps optimistic.
+    func testLaneOneIsSelectable() {
+        let offered = RaceRules.lapDistanceOptions(including: Physiology.defaultMetersPerCountedLap)
+        XCTAssertTrue(offered.contains { abs($0 - Physiology.nominalLapMeters) < 0.05 })
+        XCTAssertEqual(RaceRules.laneLabel(forMeters: 400), "Lane 1")
+    }
+
+    /// The 2025 value is an inference that can't distinguish an outer lane from
+    /// a GPS overmeasure, so it must not be presented as a specific lane.
+    func testTheMeasuredDefaultIsNotLabelledAsALane() {
+        XCTAssertEqual(
+            RaceRules.laneLabel(forMeters: Physiology.defaultMetersPerCountedLap),
+            "2025 measured"
+        )
+    }
+
+    /// A value restored from settings that matches no lane must still appear,
+    /// or editing it would silently snap the setting to something else.
+    func testACustomStoredValueStillAppearsInTheOptions() {
+        let custom = 419.0
+        let offered = RaceRules.lapDistanceOptions(including: custom)
+        XCTAssertTrue(offered.contains { abs($0 - custom) < 0.05 })
+        XCTAssertEqual(offered, offered.sorted())
+    }
+
     func testDefaultFuelPlanIsInsideTheEditableRanges() {
         let store = freshStore()
 
         XCTAssertTrue(RaceRules.carbsPerHourGramsRange.contains(store.fuelPlan.carbsPerHourGrams))
         XCTAssertTrue(RaceRules.fluidMlPerHourRange.contains(store.fuelPlan.fluidMlPerHour))
         XCTAssertTrue(RaceRules.feedEveryNHandoffsRange.contains(store.fuelPlan.feedEveryNHandoffs))
+    }
+
+    func testDefaultMaxConsecutiveLapsIsInsideTheEditableRange() {
+        let store = freshStore()
+        XCTAssertTrue(RaceRules.maxConsecutiveLapsRange.contains(store.maxConsecutiveLaps))
     }
 
     // MARK: - UI and model bounds must not drift apart again
