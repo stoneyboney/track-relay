@@ -3,12 +3,22 @@ import SwiftUI
 struct ContentView: View {
     @Bindable var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     var body: some View {
         #if os(macOS)
-        macBody
-        #else
-        iOSBody
+        splitBody(sections: HomeSection.allCases)
+        #elseif os(iOS)
+        if horizontalSizeClass == .regular {
+            // .scenarios' detail view is macOS-only (it leans on AppKit
+            // printing elsewhere in the app) -- excluded from what iPad
+            // offers rather than shown and broken.
+            splitBody(sections: HomeSection.allCases.filter { $0 != .scenarios })
+        } else {
+            iOSBody
+        }
         #endif
     }
 
@@ -63,12 +73,15 @@ struct ContentView: View {
         }
     }
 
-    #if os(macOS)
+    #if os(macOS) || os(iOS)
     @State private var selection: HomeSection? = .strategy
 
-    private var macBody: some View {
+    /// Shared between macOS and iPad's regular-width layout — the sidebar
+    /// itself doesn't differ, only which sections are offered (`sections`)
+    /// and, on iPad, when it's shown at all (see `body`).
+    private func splitBody(sections: [HomeSection]) -> some View {
         NavigationSplitView {
-            List(HomeSection.allCases, selection: $selection) { section in
+            List(sections, selection: $selection) { section in
                 Label(section.title, systemImage: section.icon)
             }
             .navigationTitle("Relay strategy")
@@ -98,7 +111,11 @@ struct ContentView: View {
         case .raceDay:
             RaceDayEntryView(store: store)
         case .scenarios:
+            #if os(macOS)
             ScenarioComparisonView(store: store)
+            #else
+            EmptyView()   // unreachable: filtered out of `sections` in `body`
+            #endif
         }
     }
     #endif
@@ -133,7 +150,7 @@ struct ContentView: View {
     }
 }
 
-#if os(macOS)
+#if os(macOS) || os(iOS)
 private enum HomeSection: String, CaseIterable, Identifiable {
     case teamSetup, strategy, racePlan, raceDay, scenarios
 

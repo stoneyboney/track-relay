@@ -1,6 +1,6 @@
 # Track Relay Planner
 
-iOS and macOS app for planning and running a **2-person track relay**: **10,000 seconds** on a **400 m** track. Runners exchange on the **back straight** after full laps. **Partial laps do not count.**
+iOS, iPadOS, and macOS app for planning and running a **2-person track relay**: **10,000 seconds** on a **400 m** track. Runners exchange on the **back straight** after full laps. **Partial laps do not count.**
 
 ## Features
 
@@ -11,6 +11,7 @@ iOS and macOS app for planning and running a **2-person track relay**: **10,000 
 - **Race day** — huge glanceable current-runner/lap display, an ahead/behind-plan indicator, a **live projection** re-forecast from your actual splits, a one-tap fuel prompt at scheduled exchanges, a full-width banner when a lap won't fit in the time left, a hold-to-confirm end-race control (so a mistap can't end the race), and the screen stays awake while the race is running
 - **Crash-safe race** — an in-progress race survives an app kill; setup survives between launches
 - **Native on macOS too** — one codebase, a real Mac app: a sidebar in place of the phone's nav cards, Team setup as a proper ⌘,-Settings window, and printing/exporting the race plan as a PDF via the system print panel — see [macOS](#macos)
+- **A real iPad experience** — the same sidebar macOS gets, adapted to iPad's regular-width size class, with orientation unlocked (iPhone stays portrait-locked) — see [iPad](#ipad)
 
 ## The fatigue model
 
@@ -128,7 +129,7 @@ Almost none of the app needed to change to run natively:
 
 Mac-native additions, not present on iOS:
 
-- **Sidebar home screen.** `ContentView` splits its `body` by platform — iOS keeps the existing scrollable list of nav cards; macOS gets a `NavigationSplitView` with five sections (Team setup, Strategy, Race plan, Race day, Scenarios) as a sidebar list, the pattern Mail/Notes/Reminders use. The iOS-only hero header/tagline doesn't reappear here — the sidebar *is* the navigation, and repeating a marketing splash in the detail pane on every selection would be noise.
+- **Sidebar home screen.** macOS gets a `NavigationSplitView` with five sections (Team setup, Strategy, Race plan, Race day, Scenarios) as a sidebar list, the pattern Mail/Notes/Reminders use — the same `splitBody`/`detailView` iPad uses (see [iPad](#ipad)), just with all five sections rather than four. The hero header/tagline from the phone layout doesn't reappear here — the sidebar *is* the navigation, and repeating a marketing splash in the detail pane on every selection would be noise.
 - **Settings scene (⌘,).** Team setup reuses `SetupView` unchanged inside a `Settings { }` scene, so paces/fatigue/exchange penalty/lane/consecutive-lap cap live where a Mac user expects to find them, sharing the same `AppStore` (and the same `save()` path) as the main window.
 - **Print / export the race plan as PDF (⌘P).** `NSPrintOperation` against an `NSHostingView` wrapping `PlanReviewView` (forced to show every lap, not just the on-screen default of 20) gets PDF export for free — every macOS print panel has a "PDF" button — so there's no separate export code path, just one print command.
 
@@ -144,6 +145,17 @@ Four more, all justified the same way as the additions above: a real desk activi
 - **Saved scenario comparison.** The new Scenarios sidebar section lets you save the current full setup under a name and compare it against others in a table: total laps, `RelayPlan.longestGapSeconds` (the precise version of the "how long do you stand around" number — see above), and fuel feed count. `AppStore.loadScenario(_:)` restores a saved one as the live setup without touching the others. Persisted as `ScenarioConfiguration` — deliberately its own type rather than reusing `AppStoreSnapshot` directly, since a scenario's own configuration must not carry a copy of every other saved scenario.
 
 Run it: open the project in Xcode, switch the destination picker to **My Mac**, and hit Run — or from the command line, `xcodebuild build -scheme TrackRelayPlanner -destination 'platform=macOS'`.
+
+## iPad
+
+`TARGETED_DEVICE_FAMILY = "1,2"` has included iPad since before this app had any iPad-specific code — it already installed and ran there, just as a portrait-locked, stretched iPhone layout with no adaptation. Two changes make it a real iPad experience instead:
+
+- **Orientation unlocked, iPhone untouched.** Xcode's per-idiom Info.plist key suffix (`~ipad`) lets one physical Info.plist carry a different orientation list per idiom — `scripts/generate_xcode_project.py` sets `INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad` to all four orientations while the plain (iPhone) key stays `UIInterfaceOrientationPortrait`. Race day's huge glanceable-from-arm's-length layout was built around the phone's portrait lock, and nothing about supporting iPad argues for changing that.
+- **The Mac sidebar, reused rather than reimplemented.** `ContentView`'s `splitBody(sections:)`/`detailView` — built for macOS — aren't macOS-specific in what they do, only in when they're shown. iPad now calls the exact same functions, gated on `@Environment(\.horizontalSizeClass) == .regular` rather than on OS: regular width (landscape on every iPad, portrait on larger ones) gets the sidebar; compact width (portrait on smaller iPads, narrow Split View) falls back to the phone's existing hero-header-and-cards layout unchanged. `.scenarios` is filtered out of the sections iPad offers — its detail view leans on AppKit printing elsewhere in the app and has no iOS equivalent yet.
+
+Every other screen reached through the sidebar (Team setup, Strategy, Race plan, Race day) needed no iPad-specific work — they're already `ScrollView`/`VStack`-based rather than fixed-width, so they simply use the extra room. The three Mac-only planning features ([above](#mac-only-planning-features)) are deliberately not part of this — the manual editor and both `Table`s would likely port close to verbatim, but CSV/print export leans on `NSSavePanel`/`NSPrintOperation`, which have no iOS equivalent (`.fileExporter`/`ShareLink`/`UIPrintInteractionController` would be needed instead) — real, separate work, not bundled into "does iPad work."
+
+Run it: open the project in Xcode, pick an iPad simulator or device as the destination, and hit Run — or from the command line, `xcodebuild build -scheme TrackRelayPlanner -destination 'platform=iOS Simulator,name=iPad Pro 13-inch (M5)'` (substitute whatever iPad simulator is installed).
 
 ## Design
 

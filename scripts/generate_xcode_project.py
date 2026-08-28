@@ -382,6 +382,8 @@ pbxproj = f"""// !$*UTF8*$!
 \t\t\t\t"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
 \t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphoneos*]" = UIInterfaceOrientationPortrait;
 \t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphonesimulator*]" = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad[sdk=iphoneos*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad[sdk=iphonesimulator*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 \t\t\t\t"INFOPLIST_KEY_LSApplicationCategoryType[sdk=macosx*]" = "public.app-category.sports";
 \t\t\t\tLD_RUNPATH_SEARCH_PATHS = (
 \t\t\t\t\t"$(inherited)",
@@ -414,6 +416,8 @@ pbxproj = f"""// !$*UTF8*$!
 \t\t\t\t"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
 \t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphoneos*]" = UIInterfaceOrientationPortrait;
 \t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations[sdk=iphonesimulator*]" = UIInterfaceOrientationPortrait;
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad[sdk=iphoneos*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+\t\t\t\t"INFOPLIST_KEY_UISupportedInterfaceOrientations~ipad[sdk=iphonesimulator*]" = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 \t\t\t\t"INFOPLIST_KEY_LSApplicationCategoryType[sdk=macosx*]" = "public.app-category.sports";
 \t\t\t\tLD_RUNPATH_SEARCH_PATHS = (
 \t\t\t\t\t"$(inherited)",
