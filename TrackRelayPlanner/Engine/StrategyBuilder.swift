@@ -85,35 +85,41 @@ enum StrategyBuilder {
         }
     }
 
-    static func optimize(
+    struct SearchGridPoint: Identifiable {
+        var id: String { "\(blockA)x\(blockB)" }
+        var blockA: Int
+        var blockB: Int
+        var totalLaps: Int
+    }
+
+    struct SearchGrid {
+        var points: [SearchGridPoint]
+        var rangeA: ClosedRange<Int>
+        var rangeB: ClosedRange<Int>
+        var bestBlockA: Int
+        var bestBlockB: Int
+        var bestResult: RaceSimulationResult
+    }
+
+    /// Every `(blockSizeA, blockSizeB)` fixed-blocks combination in the
+    /// searched range, not just the winner — `optimize()` only needs the
+    /// winner, but a Mac-sized screen can show the whole grid, so this is
+    /// split out rather than have `optimize()` throw the other cells away.
+    static func searchGrid(
         runnerA: Runner,
         runnerB: Runner,
         startingRunnerID: UUID,
         conditions: RaceConditions,
         maxConsecutiveLaps: Int = maxSearchedBlock
-    ) -> OptimizationResult {
-        var bestResult: RaceSimulationResult?
-        var bestStrategy: StrategyKind = .alternateEveryLap
-        var bestBlockA = 1
-        var bestBlockB = 1
+    ) -> SearchGrid {
         let rangeA = 1...min(maxUsefulBlock(for: runnerA), maxConsecutiveLaps)
         let rangeB = 1...min(maxUsefulBlock(for: runnerB), maxConsecutiveLaps)
 
-        let alternate = alternateSequence(
-            runnerA: runnerA,
-            runnerB: runnerB,
-            startingRunnerID: startingRunnerID,
-            conditions: conditions
-        )
-        let alternateResult = RaceSimulator.simulate(
-            runnerA: runnerA,
-            runnerB: runnerB,
-            startingRunnerID: startingRunnerID,
-            conditions: conditions,
-            lapRunnerIDs: alternate
-        )
-        bestResult = alternateResult
-        bestStrategy = .alternateEveryLap
+        var points: [SearchGridPoint] = []
+        points.reserveCapacity(rangeA.count * rangeB.count)
+        var bestResult: RaceSimulationResult?
+        var bestBlockA = rangeA.lowerBound
+        var bestBlockB = rangeB.lowerBound
 
         for blockA in rangeA {
             for blockB in rangeB {
@@ -131,13 +137,78 @@ enum StrategyBuilder {
                     conditions: conditions,
                     lapRunnerIDs: sequence
                 )
+                points.append(SearchGridPoint(blockA: blockA, blockB: blockB, totalLaps: result.totalLaps))
                 if isBetter(result, than: bestResult) {
                     bestResult = result
-                    bestStrategy = .fixedBlocks
                     bestBlockA = blockA
                     bestBlockB = blockB
                 }
             }
+        }
+
+        return SearchGrid(
+            points: points,
+            rangeA: rangeA,
+            rangeB: rangeB,
+            bestBlockA: bestBlockA,
+            bestBlockB: bestBlockB,
+            bestResult: bestResult ?? RaceSimulator.simulate(
+                runnerA: runnerA,
+                runnerB: runnerB,
+                startingRunnerID: startingRunnerID,
+                conditions: conditions,
+                lapRunnerIDs: blockSequence(
+                    runnerA: runnerA, runnerB: runnerB, startingRunnerID: startingRunnerID,
+                    blockSizeA: rangeA.lowerBound, blockSizeB: rangeB.lowerBound
+                )
+            )
+        )
+    }
+
+    static func optimize(
+        runnerA: Runner,
+        runnerB: Runner,
+        startingRunnerID: UUID,
+        conditions: RaceConditions,
+        maxConsecutiveLaps: Int = maxSearchedBlock
+    ) -> OptimizationResult {
+        let alternate = alternateSequence(
+            runnerA: runnerA,
+            runnerB: runnerB,
+            startingRunnerID: startingRunnerID,
+            conditions: conditions
+        )
+        let alternateResult = RaceSimulator.simulate(
+            runnerA: runnerA,
+            runnerB: runnerB,
+            startingRunnerID: startingRunnerID,
+            conditions: conditions,
+            lapRunnerIDs: alternate
+        )
+        // Alternate is the baseline, exactly as before this was refactored to
+        // share `searchGrid`'s loop: the grid's best only replaces it on a
+        // strict win, so a tie still favors alternate the same way it always
+        // has, rather than silently flipping tie-breaking order.
+        var bestResult: RaceSimulationResult = alternateResult
+        var bestStrategy: StrategyKind = .alternateEveryLap
+        var bestBlockA = 1
+        var bestBlockB = 1
+
+        let grid = searchGrid(
+            runnerA: runnerA,
+            runnerB: runnerB,
+            startingRunnerID: startingRunnerID,
+            conditions: conditions,
+            maxConsecutiveLaps: maxConsecutiveLaps
+        )
+        let rangeA = grid.rangeA
+        let rangeB = grid.rangeB
+
+        if isBetter(grid.bestResult, than: bestResult) {
+            bestResult = grid.bestResult
+            bestStrategy = .fixedBlocks
+            bestBlockA = grid.bestBlockA
+            bestBlockB = grid.bestBlockB
         }
 
         let greedy = greedySequence(
@@ -164,7 +235,7 @@ enum StrategyBuilder {
             strategy: bestStrategy,
             blockSizeA: bestBlockA,
             blockSizeB: bestBlockB,
-            result: bestResult ?? alternateResult,
+            result: bestResult,
             searchedBlockA: rangeA,
             searchedBlockB: rangeB,
             maxConsecutiveLaps: maxConsecutiveLaps
@@ -249,6 +320,37 @@ enum StrategyBuilder {
             )
             return StintSensitivityPoint(stint: stint, totalLaps: result.totalLaps)
         }
+    }
+
+    struct ScenarioMetrics {
+        var totalLaps: Int
+        var longestGapSeconds: Double
+        var fuelFeedCount: Int
+    }
+
+    /// Computed on demand from a saved configuration rather than stored
+    /// alongside it, so a comparison table can never show numbers that have
+    /// drifted from what the configuration would actually produce.
+    static func metrics(for configuration: ScenarioConfiguration) -> ScenarioMetrics {
+        let plan = makePlan(
+            runnerA: configuration.runnerA,
+            runnerB: configuration.runnerB,
+            startingRunnerID: configuration.startingRunnerID ?? configuration.runnerA.id,
+            conditions: RaceConditions(
+                exchange: ExchangeCost(handoffSeconds: configuration.exchangePenaltySeconds),
+                metersPerCountedLap: configuration.metersPerCountedLap
+            ),
+            strategy: configuration.strategyKind,
+            blockSizeA: configuration.blockSizeA,
+            blockSizeB: configuration.blockSizeB,
+            manualLapRunnerIDs: configuration.manualLapRunnerIDs,
+            fuelPlan: configuration.fuelPlan
+        )
+        return ScenarioMetrics(
+            totalLaps: plan.legs.count,
+            longestGapSeconds: plan.longestGapSeconds,
+            fuelFeedCount: plan.fuelPoints.count
+        )
     }
 
     private static func isBetter(_ candidate: RaceSimulationResult, than current: RaceSimulationResult?) -> Bool {

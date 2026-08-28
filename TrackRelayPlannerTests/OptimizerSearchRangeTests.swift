@@ -167,6 +167,44 @@ final class OptimizerSearchRangeTests: XCTestCase {
         XCTAssertFalse(generous.isAtConsecutiveLapCap)
     }
 
+    // MARK: - Search grid
+
+    /// `optimize()` delegates its fixed-blocks search to `searchGrid()` so a
+    /// Mac view can show every combination, not just the winner — this pins
+    /// that refactor: the grid's best cell must be the exact winner
+    /// `optimize()` reports.
+    func testSearchGridContainsTheSameWinnerOptimizeReports() {
+        let optimized = optimize()
+        guard optimized.strategy == .fixedBlocks else {
+            return XCTFail("expected a fixed-blocks winner at these paces, got \(optimized.strategy)")
+        }
+
+        let grid = StrategyBuilder.searchGrid(
+            runnerA: you, runnerB: wife, startingRunnerID: you.id,
+            conditions: .test(penalty: penalty)
+        )
+
+        XCTAssertEqual(grid.bestBlockA, optimized.blockSizeA)
+        XCTAssertEqual(grid.bestBlockB, optimized.blockSizeB)
+        XCTAssertTrue(
+            grid.points.contains {
+                $0.blockA == optimized.blockSizeA && $0.blockB == optimized.blockSizeB
+                    && $0.totalLaps == optimized.result.totalLaps
+            }
+        )
+    }
+
+    func testSearchGridCoversExactlyItsRange() {
+        let grid = StrategyBuilder.searchGrid(
+            runnerA: you, runnerB: wife, startingRunnerID: you.id,
+            conditions: .test(penalty: penalty), maxConsecutiveLaps: 5
+        )
+
+        XCTAssertLessThanOrEqual(grid.rangeA.upperBound, 5)
+        XCTAssertLessThanOrEqual(grid.rangeB.upperBound, 5)
+        XCTAssertEqual(grid.points.count, grid.rangeA.count * grid.rangeB.count)
+    }
+
     func testCapNeverProducesMoreLapsThanTheUncappedOptimum() {
         let uncapped = optimize()
         let capped = StrategyBuilder.optimize(

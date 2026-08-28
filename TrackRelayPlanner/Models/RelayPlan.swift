@@ -91,6 +91,45 @@ struct RelayPlan: Identifiable, Codable, Equatable {
             metersPerLap: conditions.metersPerCountedLap
         )
     }
+
+    /// The longest either runner stands idle between their own laps — the
+    /// precise version of the number the README states in prose ("~24
+    /// minutes between laps"). Holds for any strategy kind, not just fixed
+    /// blocks: it's derived from the actual leg timeline, not block size ×
+    /// pace.
+    var longestGapSeconds: Double {
+        var lastEndByRunner: [UUID: Double] = [:]
+        var longest: Double = 0
+        for leg in legs {
+            let startTime = leg.cumulativeSeconds - leg.splitSeconds
+            if let lastEnd = lastEndByRunner[leg.runnerID] {
+                longest = max(longest, startTime - lastEnd)
+            }
+            lastEndByRunner[leg.runnerID] = leg.cumulativeSeconds
+        }
+        return longest
+    }
+
+    /// One row per lap — number, runner, split, cumulative time, and whether
+    /// it's a scheduled fuel point — for loading into a spreadsheet. A desk
+    /// activity, not something the phone needs a button for.
+    func csvExport() -> String {
+        let fuelLapNumbers = Set(fuelPoints.map(\.afterLapNumber))
+        var lines = ["lap,runner,split_seconds,cumulative_seconds,fuel_point"]
+        for leg in legs {
+            let name = csvField(runner(for: leg.runnerID)?.name ?? "")
+            let isFuelPoint = fuelLapNumbers.contains(leg.lapNumber)
+            lines.append(
+                "\(leg.lapNumber),\(name),\(String(format: "%.1f", leg.splitSeconds)),\(String(format: "%.1f", leg.cumulativeSeconds)),\(isFuelPoint)"
+            )
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    private func csvField(_ value: String) -> String {
+        guard value.contains(",") || value.contains("\"") || value.contains("\n") else { return value }
+        return "\"\(value.replacingOccurrences(of: "\"", with: "\"\""))\""
+    }
 }
 
 struct RaceSimulationResult: Equatable {

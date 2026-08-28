@@ -97,6 +97,8 @@ struct ContentView: View {
             }
         case .raceDay:
             RaceDayEntryView(store: store)
+        case .scenarios:
+            ScenarioComparisonView(store: store)
         }
     }
     #endif
@@ -133,7 +135,7 @@ struct ContentView: View {
 
 #if os(macOS)
 private enum HomeSection: String, CaseIterable, Identifiable {
-    case teamSetup, strategy, racePlan, raceDay
+    case teamSetup, strategy, racePlan, raceDay, scenarios
 
     var id: Self { self }
 
@@ -143,6 +145,7 @@ private enum HomeSection: String, CaseIterable, Identifiable {
         case .strategy: "Strategy"
         case .racePlan: "Race plan"
         case .raceDay: "Race day"
+        case .scenarios: "Scenarios"
         }
     }
 
@@ -152,6 +155,7 @@ private enum HomeSection: String, CaseIterable, Identifiable {
         case .strategy: "chart.bar.fill"
         case .racePlan: "list.bullet.clipboard.fill"
         case .raceDay: "flag.checkered"
+        case .scenarios: "square.stack.3d.up.fill"
         }
     }
 }

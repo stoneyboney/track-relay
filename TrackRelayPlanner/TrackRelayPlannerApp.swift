@@ -2,6 +2,7 @@ import SwiftUI
 
 #if os(macOS)
 import AppKit
+import UniformTypeIdentifiers
 #endif
 
 @main
@@ -29,6 +30,12 @@ struct TrackRelayPlannerApp: App {
                 }
                 .keyboardShortcut("p", modifiers: .command)
                 .disabled(store.plan == nil)
+
+                Button("Export Race Plan as CSV…") {
+                    exportRacePlanCSV()
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(store.plan == nil)
             }
             #endif
         }
@@ -55,6 +62,15 @@ struct TrackRelayPlannerApp: App {
         printInfo.horizontalPagination = .automatic
 
         NSPrintOperation(view: hostingView, printInfo: printInfo).run()
+    }
+
+    private func exportRacePlanCSV() {
+        guard let plan = store.plan else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "race-plan.csv"
+        panel.allowedContentTypes = [.commaSeparatedText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? plan.csvExport().write(to: url, atomically: true, encoding: .utf8)
     }
     #endif
 }

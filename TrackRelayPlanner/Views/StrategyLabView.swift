@@ -2,6 +2,9 @@ import SwiftUI
 
 struct StrategyLabView: View {
     @Bindable var store: AppStore
+    #if os(macOS)
+    @State private var selectedGridPointID: String?
+    #endif
 
     var body: some View {
         ScrollView {
@@ -10,11 +13,27 @@ struct StrategyLabView: View {
                 actionsCard
                 simulationCard
                 sensitivityCard
+                #if os(macOS)
+                if store.strategyKind == .fixedBlocks {
+                    searchGridCard
+                }
+                #endif
             }
             .padding()
         }
         .background(Theme.sand.ignoresSafeArea())
         .navigationTitle("Strategy")
+    }
+
+    /// `.manual` is excluded on iOS: hand-building a lap-by-lap sequence by
+    /// touch is fiddly in a way it isn't with a mouse. The engine has
+    /// supported it since before either platform had UI for it.
+    private var availableStrategyKinds: [StrategyKind] {
+        #if os(macOS)
+        StrategyKind.allCases
+        #else
+        StrategyKind.allCases.filter { $0 != .manual }
+        #endif
     }
 
     private var strategyCard: some View {
@@ -24,7 +43,7 @@ struct StrategyLabView: View {
                 .foregroundStyle(Theme.ink)
 
             VStack(spacing: 8) {
-                ForEach(StrategyKind.allCases.filter { $0 != .manual }) { kind in
+                ForEach(availableStrategyKinds) { kind in
                     StrategyOptionRow(kind: kind, isSelected: store.strategyKind == kind) {
                         store.strategyKind = kind
                     }
@@ -53,9 +72,55 @@ struct StrategyLabView: View {
                 }
                 .tint(RunnerRole.wife.accent)
             }
+
+            #if os(macOS)
+            if store.strategyKind == .manual {
+                Divider()
+                ManualRotationEditorView(store: store)
+            }
+            #endif
         }
         .themedCard()
     }
+
+    #if os(macOS)
+    private var searchGridCard: some View {
+        let grid = StrategyBuilder.searchGrid(
+            runnerA: store.runnerA,
+            runnerB: store.runnerB,
+            startingRunnerID: store.effectiveStartingRunnerID,
+            conditions: store.conditions,
+            maxConsecutiveLaps: store.maxConsecutiveLaps
+        )
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Every block combination searched")
+                .font(Theme.display(.title3))
+                .foregroundStyle(Theme.ink)
+            Text("Every (\(possessive(store.runnerA.name)) block × \(possessive(store.runnerB.name)) block) the optimizer tried, not just the winner. Select a row to try it.")
+                .font(Theme.body(.footnote))
+                .foregroundStyle(Theme.driftwood)
+            Table(grid.points, selection: $selectedGridPointID) {
+                TableColumn("\(store.runnerA.name)") { point in
+                    Text("\(point.blockA)")
+                }
+                TableColumn("\(store.runnerB.name)") { point in
+                    Text("\(point.blockB)")
+                }
+                TableColumn("Laps") { point in
+                    Text("\(point.totalLaps)")
+                        .fontWeight(point.blockA == grid.bestBlockA && point.blockB == grid.bestBlockB ? .bold : .regular)
+                }
+            }
+            .frame(minHeight: 240)
+            .onChange(of: selectedGridPointID) { _, newValue in
+                guard let newValue, let point = grid.points.first(where: { $0.id == newValue }) else { return }
+                store.blockSizeA = point.blockA
+                store.blockSizeB = point.blockB
+            }
+        }
+        .themedCard()
+    }
+    #endif
 
     /// Two different notices for two different constraints, because they call
     /// for different reactions. The consecutive-lap cap is checked first: when

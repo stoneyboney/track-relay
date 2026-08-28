@@ -112,6 +112,22 @@ final class AppStorePersistenceTests: XCTestCase {
         XCTAssertEqual(saved?.completedLegs.count, 2)
     }
 
+    /// The manual rotation and saved scenarios are Mac-only features, but
+    /// they're still `AppStore` state and go through the same snapshot —
+    /// both need to survive a relaunch like everything else here.
+    func testManualSequenceAndSavedScenariosSurviveRelaunch() {
+        let store = InMemoryPersistenceStore()
+
+        let first = AppStore(store: store)
+        first.manualLapRunnerIDs = [first.runnerA.id, first.runnerA.id, first.runnerB.id]
+        first.saveCurrentAsScenario(name: "Conservative")
+
+        let relaunched = AppStore(store: store)
+
+        XCTAssertEqual(relaunched.manualLapRunnerIDs, [relaunched.runnerA.id, relaunched.runnerA.id, relaunched.runnerB.id])
+        XCTAssertEqual(relaunched.savedScenarios.map(\.name), ["Conservative"])
+    }
+
     func testFinishedRaceIsNotOfferedForResume() {
         let store = InMemoryPersistenceStore()
 

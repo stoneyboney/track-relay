@@ -44,6 +44,17 @@ final class AppStore {
     var strategyKind: StrategyKind = .optimized
     var blockSizeA: Int = 2
     var blockSizeB: Int = 2
+
+    /// The sequence `.manual` builds from — a hand-picked rotation, not a
+    /// generated one. Reachable only from the macOS strategy picker; the
+    /// engine (`StrategyBuilder.buildLapSequence`) has supported it since
+    /// before there was any UI for it.
+    var manualLapRunnerIDs: [UUID] = []
+
+    /// Named full configurations saved for side-by-side comparison — a Mac
+    /// desk activity, not something the phone's single-setup model needs.
+    var savedScenarios: [SavedScenario] = []
+
     var plan: RelayPlan?
     var raceSession: RaceDaySession?
 
@@ -83,6 +94,8 @@ final class AppStore {
             strategyKind = saved.strategyKind
             blockSizeA = saved.blockSizeA
             blockSizeB = saved.blockSizeB
+            manualLapRunnerIDs = saved.manualLapRunnerIDs
+            savedScenarios = saved.savedScenarios
             buildPlan()
         } else {
             // First launch: start from the brute-force result, not the naive
@@ -121,7 +134,9 @@ final class AppStore {
             maxConsecutiveLaps: maxConsecutiveLaps,
             strategyKind: strategyKind,
             blockSizeA: blockSizeA,
-            blockSizeB: blockSizeB
+            blockSizeB: blockSizeB,
+            manualLapRunnerIDs: manualLapRunnerIDs,
+            savedScenarios: savedScenarios
         )
     }
 
@@ -168,6 +183,7 @@ final class AppStore {
             strategy: strategyKind,
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB,
+            manualLapRunnerIDs: manualLapRunnerIDs,
             fuelPlan: fuelPlan
         )
     }
@@ -215,7 +231,8 @@ final class AppStore {
             conditions: conditions,
             strategy: strategyKind,
             blockSizeA: blockSizeA,
-            blockSizeB: blockSizeB
+            blockSizeB: blockSizeB,
+            manualLapRunnerIDs: manualLapRunnerIDs
         )
         return RaceSimulator.simulate(
             runnerA: runnerA,
@@ -224,6 +241,61 @@ final class AppStore {
             conditions: conditions,
             lapRunnerIDs: sequence
         )
+    }
+
+    // MARK: - Saved scenarios
+
+    /// Everything about the current setup worth comparing, without
+    /// `savedScenarios` itself — a scenario's stored configuration must not
+    /// carry a copy of every other scenario, or saving N of them would nest
+    /// an exponentially growing tree of snapshots inside snapshots.
+    var scenarioConfiguration: ScenarioConfiguration {
+        ScenarioConfiguration(
+            runnerA: runnerA,
+            runnerB: runnerB,
+            startingRunnerID: startingRunnerID,
+            exchangePenaltySeconds: exchangePenaltySeconds,
+            metersPerCountedLap: metersPerCountedLap,
+            fuelPlan: fuelPlan,
+            maxConsecutiveLaps: maxConsecutiveLaps,
+            strategyKind: strategyKind,
+            blockSizeA: blockSizeA,
+            blockSizeB: blockSizeB,
+            manualLapRunnerIDs: manualLapRunnerIDs
+        )
+    }
+
+    /// Snapshots the current setup under a name for later comparison.
+    /// Deliberately does not touch `plan` or `raceSession` — saving a
+    /// scenario is a side note on the current setup, not an action on it.
+    func saveCurrentAsScenario(name: String) {
+        savedScenarios.append(SavedScenario(id: UUID(), name: name, createdAt: Date(), configuration: scenarioConfiguration))
+        save()
+    }
+
+    /// Restores a saved configuration as the live setup and rebuilds the
+    /// plan from it. Leaves `savedScenarios` untouched — loading one scenario
+    /// must never lose the others.
+    func loadScenario(_ scenario: SavedScenario) {
+        let configuration = scenario.configuration
+        runnerA = configuration.runnerA
+        runnerB = configuration.runnerB
+        startingRunnerID = configuration.startingRunnerID
+        exchangePenaltySeconds = configuration.exchangePenaltySeconds
+        metersPerCountedLap = configuration.metersPerCountedLap
+        fuelPlan = configuration.fuelPlan
+        maxConsecutiveLaps = configuration.maxConsecutiveLaps
+        strategyKind = configuration.strategyKind
+        blockSizeA = configuration.blockSizeA
+        blockSizeB = configuration.blockSizeB
+        manualLapRunnerIDs = configuration.manualLapRunnerIDs
+        buildPlan()
+        save()
+    }
+
+    func deleteScenario(_ id: UUID) {
+        savedScenarios.removeAll { $0.id == id }
+        save()
     }
 
     func startRaceDay() {

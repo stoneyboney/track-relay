@@ -54,7 +54,7 @@ It brute-forces fixed-block patterns and compares them against alternating and t
 
 This matters at real paces. With the shipped defaults — a 2:18/400 m run against a 4:19/400 m walk — long blocks for the faster runner dominate on economics alone: the fixed handoff cost and the much slower partner both reward fewer, longer stints, and the physiological terms above aren't large enough to outweigh that. Uncapped, the optimum is a 20-lap block projecting 61 laps. An earlier hardcoded `1...6` search once returned 6 — its own boundary, not an optimum — for the same underlying reason.
 
-**A consecutive-lap cap is what actually bounds this to something runnable.** Default 10, editable in Team setup, applied to both runners' search range and to the manual block-size steppers alike. With the shipped defaults this pins the optimum at **10:1 → 60 laps** on the outer lane (64 in lane 1) — the walking partner waits **~24 minutes** between laps rather than the ~51 minutes an uncapped 20-lap block would mean at these paces. `OptimizationResult.isAtConsecutiveLapCap` is tracked separately from `isAtSearchEdge`: a result pinned by the cap gets "raise your own limit if you want more," not a claim that it's a physiological boundary — the app says which constraint is actually binding rather than presenting a capped answer as a confident optimum.
+**A consecutive-lap cap is what actually bounds this to something runnable.** Default 10, editable in Team setup, applied to both runners' search range and to the manual block-size steppers alike. With the shipped defaults this pins the optimum at **10:1 → 60 laps** on the outer lane (64 in lane 1) — the walking partner waits **~27 minutes** between laps rather than the ~53 minutes an uncapped 20-lap block would mean at these paces (the precise `RelayPlan.longestGapSeconds`, not a block-size × pace estimate — real laps run slower than the flat base pace this late in the race, which is why it's higher than 10 × 138 s would suggest). `OptimizationResult.isAtConsecutiveLapCap` is tracked separately from `isAtSearchEdge`: a result pinned by the cap gets "raise your own limit if you want more," not a claim that it's a physiological boundary — the app says which constraint is actually binding rather than presenting a capped answer as a confident optimum.
 
 Search cost: `maxUsefulBlock` derives a 60 × 38 physiological grid (2280 combinations) before the cap is applied; the cap then narrows what's actually searched to 10 × 10 at the shipped default. Both are well under a button tap's worth of time — the search is deliberately exhaustive within whatever range is in play, rather than pruning "obviously bad" long blocks, because fatigue doesn't guarantee the monotonicity such pruning would assume.
 
@@ -83,7 +83,7 @@ Grams and millilitres against a schedule — no nutrition database, no branded p
 
 **On the numbers:** 60–90 g carbohydrate/hour is the standard endurance range, so 75 g/h is a defensible default. The 500 ml/hour fluid default has no equivalent citation behind it — it's a reasonable warm-weather estimate for this athlete, and it's flagged as such in the model, on the Setup screen, and here, rather than presented as if it were equally well-founded.
 
-**Why the default spacing changed to every exchange.** The schedule needs handoffs to hang prompts on, and this only works because the [consecutive-lap cap](#how-find-best-strategy-searches) keeps the optimizer from driving handoffs toward zero — an uncapped 30-lap rotation leaves only a couple of stints in the whole race, collapsing the schedule to one enormous feed instead of a spread-out one. At the shipped 10:1 rotation the cap actually produces, feeding every exchange yields **5 feeds of ~42 g and ~278 ml** — the intended shape, and the reason `FuelPlan.default.feedEveryNHandoffs` is 1, not 2: a 10-lap stint is already a ~24-minute gap, long enough that skipping every other one would undershoot the hourly target.
+**Why the default spacing changed to every exchange.** The schedule needs handoffs to hang prompts on, and this only works because the [consecutive-lap cap](#how-find-best-strategy-searches) keeps the optimizer from driving handoffs toward zero — an uncapped 30-lap rotation leaves only a couple of stints in the whole race, collapsing the schedule to one enormous feed instead of a spread-out one. At the shipped 10:1 rotation the cap actually produces, feeding every exchange yields **5 feeds of ~42 g and ~278 ml** — the intended shape, and the reason `FuelPlan.default.feedEveryNHandoffs` is 1, not 2: a 10-lap stint is already a ~27-minute gap, long enough that skipping every other one would undershoot the hourly target.
 
 ## Pace display
 
@@ -126,13 +126,22 @@ Almost none of the app needed to change to run natively:
 - **`KeepAwake`** (`TrackRelayPlanner/Support/KeepAwake.swift`) is the one piece of platform-divergent *behaviour*, not just UI — it keeps the screen from sleeping during a live race using `UIApplication.isIdleTimerDisabled` on iOS and an `NSProcessInfo` activity token on macOS, hidden behind one call so `RaceDayView` doesn't know which platform it's on.
 - Two `#if os(iOS)` guards cover the rest: `ContentView`'s `.navigationBarTitleDisplayMode` (a modifier that doesn't exist on macOS) and the window's default size hint on macOS (phone-first layouts would otherwise open in an arbitrary AppKit-default window size).
 
-Three deliberately Mac-native additions, not present on iOS:
+Mac-native additions, not present on iOS:
 
-- **Sidebar home screen.** `ContentView` splits its `body` by platform — iOS keeps the existing scrollable list of nav cards; macOS gets a `NavigationSplitView` with the same four sections (Team setup, Strategy, Race plan, Race day) as a sidebar list, the pattern Mail/Notes/Reminders use. The iOS-only hero header/tagline doesn't reappear here — the sidebar *is* the navigation, and repeating a marketing splash in the detail pane on every selection would be noise.
+- **Sidebar home screen.** `ContentView` splits its `body` by platform — iOS keeps the existing scrollable list of nav cards; macOS gets a `NavigationSplitView` with five sections (Team setup, Strategy, Race plan, Race day, Scenarios) as a sidebar list, the pattern Mail/Notes/Reminders use. The iOS-only hero header/tagline doesn't reappear here — the sidebar *is* the navigation, and repeating a marketing splash in the detail pane on every selection would be noise.
 - **Settings scene (⌘,).** Team setup reuses `SetupView` unchanged inside a `Settings { }` scene, so paces/fatigue/exchange penalty/lane/consecutive-lap cap live where a Mac user expects to find them, sharing the same `AppStore` (and the same `save()` path) as the main window.
 - **Print / export the race plan as PDF (⌘P).** `NSPrintOperation` against an `NSHostingView` wrapping `PlanReviewView` (forced to show every lap, not just the on-screen default of 20) gets PDF export for free — every macOS print panel has a "PDF" button — so there's no separate export code path, just one print command.
 
 One correctness fix that came out of adding the above: macOS's default ⌘N ("New Window") is removed (`CommandGroup(replacing: .newItem) { }`). `AppStore` is a single `@State` instance owned by `TrackRelayPlannerApp` and shared by the main window and the Settings scene; a second window from ⌘N would have owned a second, independent `AppStore` that silently drifted from the first — edits in one window wouldn't appear in the other until relaunch. One store, one window, no ambiguity about which one is current.
+
+### Mac-only planning features
+
+Four more, all justified the same way as the additions above: a real desk activity that's fiddly or meaningless on a phone, sitting on top of engine logic that's mostly cross-platform already.
+
+- **Manual rotation editor.** `StrategyKind.manual` and `manualLapRunnerIDs` have existed end-to-end in `StrategyBuilder` since before either platform had UI for it. `.manual` is now selectable in the Strategy picker on macOS only, revealing `ManualRotationEditorView` — a reorderable list where you build a rotation lap by lap and click any lap to swap who runs it. Hand-building a sequence like this is fiddly on a touch screen and natural with a mouse.
+- **Every block combination searched, not just the winner.** `StrategyBuilder.optimize()` used to compute every `(your block × her block) → total laps` combination and discard everything but the best one. That loop is now `StrategyBuilder.searchGrid(...)`, and `optimize()` calls it rather than duplicating it. On macOS, the Strategy screen shows the whole grid as a sortable `Table` — up to 10×10 at the shipped cap, up to 60×38 uncapped — so you can see how close the runner-up patterns actually are. Selecting a row loads that combination into the block-size steppers.
+- **Export the race plan as CSV (⌘⇧E).** Sits next to Print in the File menu — `RelayPlan.csvExport()` writes one row per lap (number, runner, split, cumulative time, fuel point) via a standard `NSSavePanel`, for loading into a spreadsheet.
+- **Saved scenario comparison.** The new Scenarios sidebar section lets you save the current full setup under a name and compare it against others in a table: total laps, `RelayPlan.longestGapSeconds` (the precise version of the "how long do you stand around" number — see above), and fuel feed count. `AppStore.loadScenario(_:)` restores a saved one as the live setup without touching the others. Persisted as `ScenarioConfiguration` — deliberately its own type rather than reusing `AppStoreSnapshot` directly, since a scenario's own configuration must not carry a copy of every other saved scenario.
 
 Run it: open the project in Xcode, switch the destination picker to **My Mac**, and hit Run — or from the command line, `xcodebuild build -scheme TrackRelayPlanner -destination 'platform=macOS'`.
 
@@ -224,7 +233,7 @@ xcodebuild test -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-137 tests across 17 suites. The ones worth knowing about:
+148 tests across 20 suites. The ones worth knowing about:
 
 | Suite | Guards |
 |---|---|
@@ -235,10 +244,13 @@ xcodebuild test -scheme TrackRelayPlanner \
 | `RaceDaySessionFuelTests` | one-tap logging and dismissal, cumulative math, snapshot round-trip |
 | `RaceSimulatorTests` | clock cutoff, partial laps, exchange penalty, stint-length classification across a completed/pending boundary |
 | `StrategyBuilderTests` | hand-checked lap counts, stint sensitivity |
-| `OptimizerSearchRangeTests` | optimum can exceed the old cap; derived bounds; boundary flagging; the consecutive-lap cap binds correctly and is distinguished from the physiological edge; search stays interactive |
+| `OptimizerSearchRangeTests` | optimum can exceed the old cap; derived bounds; boundary flagging; the consecutive-lap cap binds correctly and is distinguished from the physiological edge; search stays interactive; `searchGrid()` contains the exact winner `optimize()` reports |
+| `ManualRotationTests` | a manual sequence is used verbatim; an empty one produces zero laps, not a crash; a too-long one is truncated by the simulator like any other strategy |
+| `RelayPlanCSVTests` | one CSV row per leg plus a header; fuel points flagged correctly; a runner name containing a comma is quoted |
+| `ScenarioMetricsTests` | metrics match a hand-checked fixed-block configuration; the longest-gap calculation is zero when only one runner ever runs |
 | `RaceDaySessionTests` | next-lap/next-runner resolution, ahead/behind-plan math |
 | `RaceDaySessionPersistenceTests` | save→restore round-trips, wall-clock rebuild across suspension, expired-race handling |
-| `AppStorePersistenceTests` | settings survive relaunch, each lap persisted immediately, resume vs. discard |
+| `AppStorePersistenceTests` | settings survive relaunch, each lap persisted immediately, resume vs. discard, manual rotation and saved scenarios survive relaunch |
 | `SoloBaselineRealityTests` | the relay is roughly break-even with going solo; lane choice beats the rotation |
 | `ValidationTests` | clamping, issue reporting, engine stays bounded on garbage input |
 | `PaceFormattingTests` | pace conversion and formatting edges, **and that Setup's pace agrees with the plan generated from it** |
