@@ -17,7 +17,14 @@ final class AppStore {
         baseLapSeconds: 138,
         fatiguePerExtraLapSeconds: 0.3,
         durabilityCurve: .linearFit2025,
-        stintRecovery: .provisional
+        stintRecovery: .provisional,
+        kind: .runner,
+        profile: .reference,
+        // Two anchors, which is the minimum that can fit a personal fade rate.
+        // The 10 K is where physiology and performance still agree; the 2025
+        // solo is where they don't. Together they give k ≈ 1.29 against a
+        // textbook 1.06 — see `DurabilityExponent`.
+        anchors: [.reference10K, .solo2025]
     )
 
     /// No durability curve, deliberately. She covers ~4 km across the whole
@@ -25,7 +32,16 @@ final class AppStore {
     /// limiter and a running fade curve would invent a constraint she does not
     /// have. Her plausible limiter is the opposite one — cooling and
     /// stiffening while standing between laps — which is not modelled yet.
-    var runnerB = Runner(name: "Wife", baseLapSeconds: 259, fatiguePerExtraLapSeconds: 0)
+    var runnerB = Runner(
+        name: "Wife",
+        baseLapSeconds: 259,
+        fatiguePerExtraLapSeconds: 0,
+        kind: .walker,
+        // No `profile`: Critical Power, LTHR and VO₂max are not merely unknown
+        // for her, they're the wrong kind of quantity — she is nowhere near a
+        // metabolic ceiling. Her one demonstrated walk is the whole model.
+        anchors: [.reference5kWalk]
+    )
 
     var startingRunnerID: UUID?
     var exchangePenaltySeconds: Double = 2

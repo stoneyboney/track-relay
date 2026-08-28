@@ -45,6 +45,17 @@ struct RaceAnchor: Codable, Equatable, Hashable, Identifiable {
 }
 
 extension RaceAnchor {
+    /// The reference athlete's 10 K PB. Included as a shipped anchor because
+    /// it is the *short* end of the fit — the point where his physiological
+    /// prediction and his actual performance still agree, which is precisely
+    /// what makes the divergence at long durations measurable rather than
+    /// merely asserted.
+    static let reference10K = RaceAnchor(
+        label: "10 K PB",
+        distanceMeters: 10_000,
+        runningSeconds: 44 * 60 + 54
+    )
+
     /// **The calibration anchor this whole feature exists to honour.**
     ///
     /// 63 counted laps of 428 m in 10,000 s elapsed on 2025-08-30, minus the

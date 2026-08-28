@@ -41,13 +41,41 @@ struct Runner: Identifiable, Codable, Equatable, Hashable {
     /// `durabilityCurve` is: rest frequency isn't her lever.
     var stintRecovery: StintRecoveryCurve?
 
+    // MARK: - Optional pace prognosis
+    //
+    // Everything below only feeds the *suggestion* feature. `baseLapSeconds`
+    // above stays the single source of truth for what the engine simulates —
+    // a prognosis proposes a number to put there, it never becomes one.
+
+    /// Which pace model applies. Decides which inputs are asked for, and makes
+    /// "never apply Critical Power to a walker" structural — see
+    /// `PaceSuggestion.make(for:targetRunningMeters:)`.
+    var kind: RunnerKind
+
+    /// Physiological ceilings. Meaningful only for `.runner`; a `.walker`
+    /// never reaches the code that reads this.
+    var profile: AthleteProfile?
+
+    /// Demonstrated results, used to fit `durabilityExponent` and as the
+    /// strongest prognosis input. For a walker, the single anchor *is* the
+    /// whole model.
+    var anchors: [RaceAnchor]
+
+    /// Personal duration-fade exponent. `nil` means "fit it from `anchors`",
+    /// which is the normal case; setting it explicitly is the manual override.
+    var durabilityExponent: DurabilityExponent?
+
     init(
         id: UUID = UUID(),
         name: String,
         baseLapSeconds: Double,
         fatiguePerExtraLapSeconds: Double = 0,
         durabilityCurve: DurabilityCurve? = nil,
-        stintRecovery: StintRecoveryCurve? = nil
+        stintRecovery: StintRecoveryCurve? = nil,
+        kind: RunnerKind = .runner,
+        profile: AthleteProfile? = nil,
+        anchors: [RaceAnchor] = [],
+        durabilityExponent: DurabilityExponent? = nil
     ) {
         self.id = id
         self.name = name
@@ -55,6 +83,18 @@ struct Runner: Identifiable, Codable, Equatable, Hashable {
         self.fatiguePerExtraLapSeconds = fatiguePerExtraLapSeconds
         self.durabilityCurve = durabilityCurve
         self.stintRecovery = stintRecovery
+        self.kind = kind
+        self.profile = profile
+        self.anchors = anchors
+        self.durabilityExponent = durabilityExponent
+    }
+
+    /// The exponent actually used, fitted from this runner's own results when
+    /// it hasn't been set by hand. Uncalibrated (textbook) when there aren't
+    /// two results to fit from — and `DurabilityExponent.isCalibrated` is what
+    /// the UI must surface in that case.
+    var effectiveDurabilityExponent: DurabilityExponent {
+        durabilityExponent ?? DurabilityExponent.fitted(from: anchors) ?? .standard
     }
 
     /// Pace actually used by the engine, with out-of-range inputs pulled back
