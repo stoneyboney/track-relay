@@ -6,6 +6,13 @@ struct RunnerSetupCard: View {
     @Binding var runner: Runner
     let role: RunnerRole
 
+    /// Optional pace suggestion for this runner, and a way to open the screen
+    /// that produces it. Nil when the caller doesn't offer the feature — the
+    /// card works exactly as before in that case, since manual lap-time entry
+    /// is the primary path and this is an accessory to it.
+    var suggestion: PaceSuggestion?
+    var openPrognosis: (() -> Void)?
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -49,8 +56,42 @@ struct RunnerSetupCard: View {
             .tint(role.accent)
 
             ValidationNotice(issues: runner.validationIssues)
+
+            if let openPrognosis {
+                Divider()
+                Button(action: openPrognosis) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Pace prognosis")
+                                .font(Theme.body(.subheadline, weight: .semibold))
+                                .foregroundStyle(role.deep)
+                            Text(suggestionSummary)
+                                .font(Theme.body(.caption))
+                                .foregroundStyle(Theme.driftwood)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Theme.driftwood)
+                    }
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .themedCard()
+    }
+
+    /// Deliberately never shows a bare number: a range plus its confidence, or
+    /// an invitation to add inputs. A single confident-looking figure here is
+    /// exactly what the prognosis feature is built to avoid.
+    private var suggestionSummary: String {
+        guard let suggestion else {
+            return "Optional — suggest a pace from physiology."
+        }
+        return "Suggests \(TimeFormatting.lapSplit(suggestion.fastestSecondsPer400m))–"
+            + "\(TimeFormatting.lapSplit(suggestion.slowestSecondsPer400m)) · \(suggestion.confidence.label)"
     }
 
     /// Pass `paceLapSeconds` only for values that are genuine lap durations;

@@ -3,12 +3,27 @@ import SwiftUI
 struct SetupView: View {
     @Bindable var store: AppStore
 
+    /// Which runner's prognosis screen is open, if any. Presented as a sheet
+    /// rather than a nav push because `SetupView` is also used as the root of
+    /// the macOS Settings scene, which has no navigation stack to push onto.
+    @State private var prognosisRole: RunnerRole?
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 introCard
-                RunnerSetupCard(runner: $store.runnerA, role: .you)
-                RunnerSetupCard(runner: $store.runnerB, role: .wife)
+                RunnerSetupCard(
+                    runner: $store.runnerA,
+                    role: .you,
+                    suggestion: store.paceSuggestion(for: store.runnerA),
+                    openPrognosis: { prognosisRole = .you }
+                )
+                RunnerSetupCard(
+                    runner: $store.runnerB,
+                    role: .wife,
+                    suggestion: store.paceSuggestion(for: store.runnerB),
+                    openPrognosis: { prognosisRole = .wife }
+                )
                 raceSetupCard
                 fuellingCard
                 previewCard
@@ -17,6 +32,16 @@ struct SetupView: View {
         }
         .background(Theme.sand.ignoresSafeArea())
         .navigationTitle("Team setup")
+        .sheet(item: $prognosisRole) { role in
+            NavigationStack {
+                PacePrognosisView(store: store, role: role)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { prognosisRole = nil }
+                        }
+                    }
+            }
+        }
     }
 
     private var introCard: some View {

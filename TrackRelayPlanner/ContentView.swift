@@ -242,7 +242,13 @@ private struct RaceDayEntryView: View {
                 // resurrect itself just because you opened the screen.
                 ResumeRaceCard(snapshot: snapshot, store: store)
             } else if let session = store.raceSession, let plan = store.plan {
-                RaceDayView(session: session, plan: plan)
+                RaceDayView(
+                    session: session,
+                    plan: plan,
+                    refitProposals: store.pendingRefitProposals,
+                    onAcceptRefit: { store.acceptRefit($0) },
+                    onDeclineRefit: { store.declineRefit($0) }
+                )
             } else {
                 ContentUnavailableView {
                     Label("Race not ready", systemImage: "flag.checkered")

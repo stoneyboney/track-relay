@@ -265,6 +265,27 @@ final class AppStore {
         )
     }
 
+    // MARK: - Pace prognosis
+
+    /// How far this runner actually runs under the strategy currently being
+    /// planned. This is what makes a suggestion strategy-dependent: change the
+    /// stint length and the workload — and so the sustainable pace — changes.
+    func plannedRunningMeters(forRunnerID id: UUID) -> Double {
+        let legs = plan?.legs ?? previewSimulation().legs
+        let laps = legs.filter { $0.runnerID == id }.count
+        return Double(laps) * metersPerCountedLap
+    }
+
+    /// The optional suggestion for this runner, or nil when they haven't given
+    /// the model anything to work with. Never applied automatically — the UI
+    /// offers it and `baseLapSeconds` stays whatever the person typed.
+    func paceSuggestion(for runner: Runner) -> PaceSuggestion? {
+        PaceSuggestion.make(
+            for: runner,
+            targetRunningMeters: plannedRunningMeters(forRunnerID: runner.id)
+        )
+    }
+
     // MARK: - Closing the loop
 
     /// Calibration updates offered by the race that just finished, with any

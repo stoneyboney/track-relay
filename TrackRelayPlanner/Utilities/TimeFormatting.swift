@@ -20,6 +20,19 @@ enum TimeFormatting {
         String(format: "%.2f km", kilometers)
     }
 
+    /// A duration already expressed per kilometre, as `MM:SS/km`.
+    ///
+    /// Distinct from `pacePerKilometre(lapSeconds:)`, which *converts* a lap
+    /// time into a pace. This one takes a value that is already seconds per
+    /// km — a lactate-threshold pace, say — and only formats it. Running it
+    /// through `lapSplit` instead renders "293.0 s", which is right for a lap
+    /// time and meaningless for a pace.
+    static func pacePerKilometre(secondsPerKilometre seconds: Double) -> String {
+        guard seconds.isFinite, seconds > 0 else { return pacePlaceholder }
+        let whole = Int(seconds.rounded())
+        return String(format: "%d:%02d/km", whole / 60, whole % 60)
+    }
+
     // MARK: - Pace
 
     /// Shown instead of a pace when the lap time can't produce a meaningful one.

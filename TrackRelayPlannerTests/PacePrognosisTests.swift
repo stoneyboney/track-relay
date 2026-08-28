@@ -328,4 +328,34 @@ final class PacePrognosisTests: XCTestCase {
         )
         XCTAssertFalse(prognosis.hasMaterialSourceDisagreement)
     }
+
+    // MARK: - Presentation invariants
+
+    /// A per-km pace formatter distinct from `lapSplit`, which renders
+    /// "%.1f s". Running an LT pace through `lapSplit` printed "293.0 s/km"
+    /// on the setup screen — right for a lap time, meaningless for a pace.
+    func testSecondsPerKilometreFormatsAsMinutesAndSeconds() {
+        XCTAssertEqual(TimeFormatting.pacePerKilometre(secondsPerKilometre: 293), "4:53/km")
+        XCTAssertEqual(TimeFormatting.pacePerKilometre(secondsPerKilometre: 648), "10:48/km")
+        XCTAssertEqual(TimeFormatting.pacePerKilometre(secondsPerKilometre: 0), TimeFormatting.pacePlaceholder)
+        XCTAssertEqual(TimeFormatting.pacePerKilometre(secondsPerKilometre: -5), TimeFormatting.pacePlaceholder)
+    }
+
+    /// The UI prints the range as "fastest – slowest" in both lap seconds and
+    /// per-km pace. A slower lap time is a *larger* per-km figure, so the two
+    /// lines only agree if `fastest <= slowest` holds — it briefly rendered
+    /// "5:53/km – 5:43/km", descending, against an ascending line above it.
+    func testSuggestionRangeIsOrderedFastestFirst() throws {
+        let runner = Runner(
+            name: "You", baseLapSeconds: 138, kind: .runner,
+            profile: .reference, anchors: [.reference10K, .solo2025]
+        )
+        let suggestion = try XCTUnwrap(
+            PaceSuggestion.make(for: runner, targetRunningMeters: 55 * Physiology.defaultMetersPerCountedLap)
+        )
+
+        XCTAssertLessThanOrEqual(suggestion.fastestSecondsPer400m, suggestion.slowestSecondsPer400m)
+        XCTAssertGreaterThanOrEqual(suggestion.suggestedSecondsPer400m, suggestion.fastestSecondsPer400m)
+        XCTAssertLessThanOrEqual(suggestion.suggestedSecondsPer400m, suggestion.slowestSecondsPer400m)
+    }
 }

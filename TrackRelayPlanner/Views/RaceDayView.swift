@@ -4,6 +4,13 @@ struct RaceDayView: View {
     @Bindable var session: RaceDaySession
     let plan: RelayPlan
 
+    /// Calibration updates offered by this race, once it's finished. Passed in
+    /// rather than read from a store, so this view stays store-free the way
+    /// the rest of it already is.
+    var refitProposals: [RefitProposal] = []
+    var onAcceptRefit: ((RefitProposal) -> Void)?
+    var onDeclineRefit: ((RefitProposal) -> Void)?
+
     @State private var isHoldingEndRace = false
 
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
@@ -18,6 +25,7 @@ struct RaceDayView: View {
         ScrollView {
             VStack(spacing: 20) {
                 clockCard
+                refitCards
                 heroCard
                 fuelPromptCard
                 liveProjectionCard
@@ -40,6 +48,20 @@ struct RaceDayView: View {
         }
         .onDisappear {
             KeepAwake.set(false)
+        }
+    }
+
+    /// Only ever non-empty once the race is over — `AppStore` gates the
+    /// proposals on `isFinished`, so there's nothing to offer mid-race.
+    @ViewBuilder
+    private var refitCards: some View {
+        ForEach(refitProposals) { proposal in
+            RefitProposalCard(
+                proposal: proposal,
+                role: proposal.runnerID == plan.runnerA.id ? .you : .wife,
+                onAccept: { onAcceptRefit?(proposal) },
+                onDecline: { onDeclineRefit?(proposal) }
+            )
         }
     }
 

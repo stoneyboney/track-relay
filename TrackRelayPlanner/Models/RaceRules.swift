@@ -120,4 +120,33 @@ enum RaceRules {
 
     static let maxConsecutiveLapsRange: ClosedRange<Int> = 1...40
     static let defaultMaxConsecutiveLaps = 10
+
+    // MARK: - Pace prognosis inputs
+    //
+    // Ranges for the optional physiological inputs. Wide enough to cover any
+    // plausible athlete rather than tuned to one — these gate a suggestion,
+    // not the engine, so a generous range costs nothing and a narrow one
+    // would silently exclude someone (the bug `SetupRangeTests` exists for).
+
+    static let criticalPowerRange: ClosedRange<Double> = 100...600
+    static let criticalPowerStep: Double = 1
+
+    static let bodyMassRange: ClosedRange<Double> = 35...150
+    static let bodyMassStep: Double = 0.1
+
+    /// Lactate-threshold pace in seconds per km: 3:00/km to 15:00/km.
+    static let lactateThresholdPaceRange: ClosedRange<Double> = 180...900
+    static let lactateThresholdPaceStep: Double = 1
+
+    static let lactateThresholdHRRange: ClosedRange<Int> = 100...220
+
+    static let vo2maxRange: ClosedRange<Double> = 20...90
+    static let vo2maxStep: Double = 0.5
+
+    /// Personal duration-fade exponent. 1.0 is the floor — a power law with no
+    /// fade at all — and the textbook value is 1.06. Values well above that
+    /// are normal for an athlete whose limiter is holding pace rather than
+    /// producing it; see `DurabilityExponent`.
+    static let durabilityExponentRange: ClosedRange<Double> = 1.0...1.6
+    static let durabilityExponentStep: Double = 0.005
 }

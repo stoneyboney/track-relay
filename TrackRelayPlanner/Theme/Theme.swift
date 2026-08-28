@@ -46,7 +46,10 @@ enum Theme {
 
 /// Which runner a piece of UI represents. Keeps "ocean = you, hibiscus =
 /// wife" consistent everywhere instead of re-deriving it ad hoc from IDs.
-enum RunnerRole {
+enum RunnerRole: Identifiable {
+    /// `Identifiable` so a role can drive a `.sheet(item:)` presentation.
+    var id: Self { self }
+
     case you
     case wife
 
