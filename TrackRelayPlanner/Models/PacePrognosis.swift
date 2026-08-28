@@ -19,18 +19,25 @@ struct RaceAnchor: Codable, Equatable, Hashable, Identifiable {
     var runningSeconds: Double
     var date: Date?
 
+    /// The race this anchor was recorded from, when it came from one. Used to
+    /// avoid proposing the same refit twice — an accepted result is
+    /// recognisable by the race it came from, not by its label.
+    var sourceRaceID: UUID?
+
     init(
         id: UUID = UUID(),
         label: String,
         distanceMeters: Double,
         runningSeconds: Double,
-        date: Date? = nil
+        date: Date? = nil,
+        sourceRaceID: UUID? = nil
     ) {
         self.id = id
         self.label = label
         self.distanceMeters = distanceMeters
         self.runningSeconds = runningSeconds
         self.date = date
+        self.sourceRaceID = sourceRaceID
     }
 
     var secondsPer400m: Double {
@@ -133,25 +140,40 @@ struct DurabilityExponent: Codable, Equatable, Hashable {
         return log(longer.runningSeconds / shorter.runningSeconds) / log(distanceRatio)
     }
 
-    /// Fits from every usable pair and averages, so a second or third result
-    /// tightens the estimate instead of replacing it. Anchors closer together
-    /// in distance carry a noisier slope, hence the 1.05 ratio floor in `fit`.
+    /// Fits `k` across every available result by least squares in log-log
+    /// space, where a power law is a straight line and `k` is its slope.
+    ///
+    /// **Not** an average of pairwise slopes, which is what this originally
+    /// did and which is actively wrong once there are three or more results.
+    /// Two anchors close together in distance but far apart in effort produce
+    /// a wild slope — a real case here, since a race result and the previous
+    /// year's race sit at similar distances — and averaging lets that one
+    /// noisy pair dominate. It inverted the answer in practice: a *slower*
+    /// race came out as a *flatter* fade rate. Least squares weights by
+    /// leverage in log-distance instead, so widely separated anchors carry the
+    /// fit, and it reduces to exactly the pairwise answer when there are only
+    /// two points.
     static func fitted(from anchors: [RaceAnchor]) -> DurabilityExponent? {
-        let sorted = anchors.sorted { $0.distanceMeters < $1.distanceMeters }
-        guard sorted.count >= 2 else { return nil }
+        let usable = anchors.filter { $0.distanceMeters > 0 && $0.runningSeconds > 0 }
+        guard usable.count >= 2 else { return nil }
 
-        var exponents: [Double] = []
-        for i in 0..<sorted.count {
-            for j in (i + 1)..<sorted.count {
-                if let k = fit(shorter: sorted[i], longer: sorted[j]) {
-                    exponents.append(k)
-                }
-            }
+        let xs = usable.map { log($0.distanceMeters) }
+        let ys = usable.map { log($0.runningSeconds) }
+        let meanX = xs.reduce(0, +) / Double(xs.count)
+        let meanY = ys.reduce(0, +) / Double(ys.count)
+
+        var covariance: Double = 0
+        var variance: Double = 0
+        for (x, y) in zip(xs, ys) {
+            covariance += (x - meanX) * (y - meanY)
+            variance += (x - meanX) * (x - meanX)
         }
-        guard !exponents.isEmpty else { return nil }
+        // All anchors at effectively one distance: no slope to fit.
+        guard variance > 1e-9 else { return nil }
+
         return DurabilityExponent(
-            value: exponents.reduce(0, +) / Double(exponents.count),
-            fittedFromAnchorCount: sorted.count
+            value: covariance / variance,
+            fittedFromAnchorCount: usable.count
         )
     }
 }

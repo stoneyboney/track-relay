@@ -71,6 +71,10 @@ final class AppStore {
     /// desk activity, not something the phone's single-setup model needs.
     var savedScenarios: [SavedScenario] = []
 
+    /// Races whose calibration update was declined. Kept so a declined
+    /// proposal stays declined across relaunches instead of reappearing.
+    var declinedRefitPlanIDs: Set<UUID> = []
+
     var plan: RelayPlan?
     var raceSession: RaceDaySession?
 
@@ -112,6 +116,7 @@ final class AppStore {
             blockSizeB = saved.blockSizeB
             manualLapRunnerIDs = saved.manualLapRunnerIDs
             savedScenarios = saved.savedScenarios
+            declinedRefitPlanIDs = saved.declinedRefitPlanIDs
             buildPlan()
         } else {
             // First launch: start from the brute-force result, not the naive
@@ -152,7 +157,8 @@ final class AppStore {
             blockSizeA: blockSizeA,
             blockSizeB: blockSizeB,
             manualLapRunnerIDs: manualLapRunnerIDs,
-            savedScenarios: savedScenarios
+            savedScenarios: savedScenarios,
+            declinedRefitPlanIDs: declinedRefitPlanIDs
         )
     }
 
@@ -257,6 +263,50 @@ final class AppStore {
             conditions: conditions,
             lapRunnerIDs: sequence
         )
+    }
+
+    // MARK: - Closing the loop
+
+    /// Calibration updates offered by the race that just finished, with any
+    /// the user already declined filtered out.
+    ///
+    /// Computed rather than stored: it's derived from the finished session and
+    /// the runners' current anchors, and deriving it means an accepted refit
+    /// stops being offered automatically (its anchor now carries the race's
+    /// id) without a second piece of state to keep in sync.
+    var pendingRefitProposals: [RefitProposal] {
+        guard let session = raceSession, session.isFinished else { return [] }
+        guard !declinedRefitPlanIDs.contains(session.plan.id) else { return [] }
+        return DurabilityRefit.proposals(
+            plan: session.plan,
+            completedLegs: session.completedLegs,
+            // The live runners, not `session.plan`'s frozen copies — otherwise
+            // an accepted anchor is invisible here and the same refit is
+            // offered again after every launch.
+            runners: [runnerA, runnerB]
+        )
+    }
+
+    /// Records the result and refits that runner's fade rate from *everything*
+    /// now known, not just the newest pair.
+    func acceptRefit(_ proposal: RefitProposal) {
+        if proposal.runnerID == runnerA.id {
+            DurabilityRefit.apply(proposal, to: &runnerA)
+        } else if proposal.runnerID == runnerB.id {
+            DurabilityRefit.apply(proposal, to: &runnerB)
+        }
+        save()
+    }
+
+    /// Declines every proposal from this race. Nothing is recorded — a race
+    /// run sick or in bad weather is evidence about that day, not about the
+    /// athlete, and the person is better placed than the model to know which
+    /// it was.
+    func declineRefit(_ proposal: RefitProposal) {
+        if let planID = raceSession?.plan.id {
+            declinedRefitPlanIDs.insert(planID)
+        }
+        save()
     }
 
     // MARK: - Saved scenarios

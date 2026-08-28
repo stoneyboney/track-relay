@@ -56,6 +56,43 @@ final class PacePrognosisTests: XCTestCase {
         XCTAssertNil(DurabilityExponent.fit(shorter: a, longer: b))
     }
 
+    /// Least squares must reduce to the exact pairwise slope for two points,
+    /// so adding the third-anchor machinery didn't move the shipped fit.
+    func testTwoAnchorsFitExactlyTheLineThroughThem() throws {
+        let fitted = try XCTUnwrap(DurabilityExponent.fitted(from: [tenK, solo2025]))
+        let pairwise = try XCTUnwrap(DurabilityExponent.fit(shorter: tenK, longer: solo2025))
+        XCTAssertEqual(fitted.value, pairwise, accuracy: 1e-9)
+    }
+
+    /// **Regression.** `fitted` originally averaged pairwise slopes, which
+    /// inverts the answer once a third anchor lands near an existing one: the
+    /// near-degenerate pair produces a wild slope that dominates the mean, and
+    /// a demonstrably *slower* race came out as a *flatter* fade rate. Least
+    /// squares weights by leverage in log-distance instead.
+    func testASlowerThirdResultSteepensTheFitRatherThanFlatteningIt() throws {
+        let baseline = try XCTUnwrap(DurabilityExponent.fitted(from: [tenK, solo2025]))
+
+        // Same event distance as 2025, but meaningfully slower.
+        let slower = RaceAnchor(
+            label: "a slower year",
+            distanceMeters: solo2025.distanceMeters * 0.85,
+            runningSeconds: solo2025.runningSeconds * 0.95
+        )
+        let refitted = try XCTUnwrap(DurabilityExponent.fitted(from: [tenK, solo2025, slower]))
+
+        XCTAssertGreaterThan(
+            refitted.value, baseline.value,
+            "a slower result at a shorter distance means more fade, not less"
+        )
+        XCTAssertEqual(refitted.fittedFromAnchorCount, 3)
+    }
+
+    func testAnchorsAllAtOneDistanceCannotFitASlope() {
+        let a = RaceAnchor(label: "a", distanceMeters: 10_000, runningSeconds: 2_700)
+        let b = RaceAnchor(label: "b", distanceMeters: 10_000, runningSeconds: 2_800)
+        XCTAssertNil(DurabilityExponent.fitted(from: [a, b]))
+    }
+
     func testASingleAnchorCannotCalibrate() {
         XCTAssertNil(DurabilityExponent.fitted(from: [solo2025]))
         XCTAssertFalse(DurabilityExponent.standard.isCalibrated)
