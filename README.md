@@ -5,6 +5,7 @@ iOS, iPadOS, and macOS app for planning and running a **2-person track relay**: 
 ## Features
 
 - **Team setup** — paces (with the equivalent `MM:SS/km` shown alongside), within-stint fatigue, exchange penalty, lap distance/lane, a consecutive-lap cap, starting runner, and carbohydrate/fluid targets
+- **Optional pace prognosis** — suggest a lap pace from Critical Power, LT pace, or VO₂max, corrected for how much *this* athlete fades with duration rather than trusting a textbook rate; a separate model for a walking teammate; and a post-race prompt to refit the correction from what actually happened — see [Pace prognosis](#pace-prognosis)
 - **Strategy lab** — alternate every lap, fixed blocks, or "Fastest overall" (a greedy pattern); **Find best strategy** brute-forces block sizes for the actual best plan; a stint-length sensitivity chart shows how total laps change as your stint length varies
 - **Solo baseline** — every projection shows a "+N vs solo" delta against a stored reference result (63 laps, 2025-08-30)
 - **Race plan** — full lap-by-lap timeline with projected splits, and which exchanges are fuel points
@@ -48,6 +49,22 @@ The straight line fits *better*. Per-segment residual SD is 11 s/lap against a t
 ~329 s of that race was spent not running (five outlying stream segments; Strava's own moving time agrees). That's kept as its own parameter rather than folded into the fade curve — doing so would have roughly doubled the apparent fade and hidden the most addressable loss in the race. It cost about two laps, **more than the physiological fade itself did**.
 
 **The relay is roughly break-even with going solo.** Her counted lap costs ~277 s against his ~145, so the best rotation the app can find projects 60 laps on the outer lane against the 63-lap solo result (64 in lane 1). `SoloBaselineRealityTests` used to assert the relay wins; it now records break-even, because that's what honest parameters produce. Lane choice is worth more than any rotation decision the app can make.
+
+## Pace prognosis
+
+Optional, and deliberately secondary: manual lap-time entry is still the primary path, and nothing here writes to a runner's pace until "Use this pace" is tapped in `PacePrognosisView`. What it adds is a suggested pace, range and confidence, derived from physiological inputs — Critical Power, LT pace, VO₂max — corrected for how much *this specific athlete* fades with duration.
+
+**The correction is a personal duration exponent, not a scalar factor.** The original brief asked for a fitted percentage — "you run x% slower than your physiology predicts." The athlete's own results rule that out: his 10 K sits almost exactly on his physiological prediction, while his marathon and this event's solo race sit far under it. If the deficit were a level effect, his 10 K would be off by the same factor as his marathon, and a standard Riegel projection from the 10 K would land on his actual marathon time. It doesn't — it over-predicts by 37 minutes. So the deficit **grows with duration**, which a single scalar cannot express and a duration exponent (`t₂ = t₁ · (d₂/d₁)^k`) captures directly. Fitted from his 10 K and this event's 2025 solo result, `k ≈ 1.289` against a textbook `1.06`. `DurabilityExponent.fitted(from:)` fits this by least squares in log-log space across every result on file, not by averaging pairwise slopes — an earlier version did average, and two anchors close in distance but far apart in effort produced a wild slope that dominated the mean, actually *inverting* the direction of a refit (a demonstrably slower race would have fitted as a flatter fade rate). `PacePrognosisTests` and `DurabilityRefitTests` both pin this the right way round now.
+
+**A second unit trap, the same shape as the counted-lap one above.** The brief's own worked example compared a "2:10 predicted" pace against a "2:39 demonstrated" one — but 2:39 is per *counted* 428 m lap *including* ~329 s of stoppage, while 2:10 is a per-400 m running pace. Converted to the same units the model actually uses, the real gap is 130 s → 143.5 s, not 130 s → 159 s. Calibrating against the larger, wrong gap would have over-corrected every suggestion by roughly 10 percentage points. `RaceAnchor.secondsPer400m` is the one place this conversion happens, and `testSoloAnchorIsRunningPacePer400mNotElapsedPerCountedLap` guards it.
+
+**Intermittency is deliberately not modelled here a second time.** `StintRecoveryCurve` already prices a short stint faster than a long one; a work:rest term inside the prognosis too would double-count exactly the way this codebase has been burned before (see [The fatigue model](#the-fatigue-model)). The prognosis returns the long-stint *base* pace that curve is defined relative to, and lets it handle stint length the way it already does for a manually-entered pace.
+
+**A walking teammate gets a different model, not the same one with different numbers.** Critical Power, LTHR and VO₂max describe where a metabolic ceiling sits, and a walker covering 2–5 km across a 2 h 46 race is nowhere near hers — they're the wrong *kind* of quantity for her, not merely unavailable. `RunnerKind` routes to a separate `WalkPrognosisEngine` that never sees a physiological profile at all (`testAWalkerIgnoresCriticalPowerLTHRAndVO2maxEntirely` asserts this directly, not just by convention), built from one demonstrated walk: flat within the demonstrated distance, because there's no evidence of a fade to model there and none is invented; never faster than demonstrated, because one training walk isn't known to have been maximal; and only a textbook fade beyond it, explicitly labelled extrapolated rather than personal.
+
+**Closing the loop.** After a race, `AppStore.pendingRefitProposals` offers to record the result and refit the exponent from it — never automatically. `RefitProposalCard` shows the fade rate before and after, and warns that a lap where the runner stopped mid-race is recorded as a slow lap with no way for the code to tell the difference, so a contaminated result is something to catch by eye before accepting. Declining records nothing; a race run sick is evidence about that day, not about the athlete. The anchor conversion reuses `LapLeg.splitSeconds`, which is already the runner's own running time with the handoff cost stripped out — using elapsed race time instead would reintroduce the same unit error described above.
+
+Every number this feature produces says plainly what it rests on: `PaceSuggestion`'s `confidence` never exceeds "moderate," an uncalibrated exponent is labelled as textbook rather than personal, and the naive percentage-of-CP figure is kept visible next to the corrected one as an explicit foil — "a naive % of Critical Power would say 2:09.5; that's the pace this correction exists to talk you out of."
 
 ## How "Find best strategy" searches
 
@@ -245,12 +262,15 @@ xcodebuild test -scheme TrackRelayPlanner \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-148 tests across 20 suites. The ones worth knowing about:
+199 tests across 23 suites. The ones worth knowing about:
 
 | Suite | Guards |
 |---|---|
 | `DurabilityCalibrationTests` | **the gate** — the model reproduces the real 63-lap result, degrades monotonically, and the knee shape reproduces it equally well (so the total does not identify the shape) |
 | `StintRecoveryCurveTests` | the no-double-counting invariant — a solo-scale stint is bit-identical with or without the curve; monotonic credit; floors on degenerate input |
+| `PacePrognosisTests` | the unit trap (running pace vs. elapsed-per-counted-lap); the personal exponent is fitted correctly by least squares, not by averaging pairwise slopes; the acceptance criterion (calibrated prognosis lands at 2:17–2:21, not the naive 2:10); uncalibrated is optimistic and flagged as such |
+| `WalkPrognosisTests` | a walker's suggestion is provably unaffected by attaching a full physiological profile; flat within the demonstrated range; never faster than demonstrated; a textbook fade only beyond it |
+| `DurabilityRefitTests` | a finished race proposes a refit; nothing changes until it's accepted; a slower race steepens the fitted rate and a faster one flattens it (the regression the least-squares fix above was for); a declined refit stays declined across relaunch |
 | `ObservedPaceEstimatorTests` | live re-forecasting against synthetic steady / fading / negative-split sequences; blending weight; the never-suggest-more-work guardrail |
 | `FuelSchedulingTests` | feed-window selection, spacing, dose-sum invariance, the default-spacing behaviour, and the cases that correctly produce no schedule |
 | `RaceDaySessionFuelTests` | one-tap logging and dismissal, cumulative math, snapshot round-trip |
